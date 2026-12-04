@@ -5,10 +5,22 @@ import type { ComponentKey } from './src/Components/Interfaces/interfaces';
 
 function App() {
   const [activeComponent, setActiveComponent] = useState<ComponentKey>('CombinedFundDashboard');
+  const [showFundDataPrompt, setShowFundDataPrompt] = useState(
+    () => localStorage.getItem('portfolioData') === null,
+  );
+
   return (
     <>
-      <TopNavigation onSelectComponent={setActiveComponent} />
-      <MainContent activeComponent={activeComponent} />
+      <TopNavigation
+        onSelectComponent={setActiveComponent}
+        onUploadData={() => setShowFundDataPrompt(true)}
+      />
+      <MainContent
+        activeComponent={activeComponent}
+        showFundDataPrompt={showFundDataPrompt}
+        onCloseFundDataPrompt={() => setShowFundDataPrompt(false)}
+        onOpenFundDataPrompt={() => setShowFundDataPrompt(true)}
+      />
     </>
   );
 }

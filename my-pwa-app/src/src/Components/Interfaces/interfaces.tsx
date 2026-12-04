@@ -9,10 +9,14 @@ export type ComponentKey =
 // ComponentProps
 export interface TopNavigationProps {
   onSelectComponent: (component: ComponentKey) => void;
+  onUploadData: () => void;
 }
 
 export interface MainContentProps {
   activeComponent: ComponentKey;
+  showFundDataPrompt: boolean;
+  onCloseFundDataPrompt: () => void;
+  onOpenFundDataPrompt: () => void;
 }
 
 export interface FundSetting {

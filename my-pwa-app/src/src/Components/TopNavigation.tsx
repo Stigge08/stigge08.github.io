@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Container, Navbar, Nav } from 'react-bootstrap';
 import type { TopNavigationProps } from './Interfaces/interfaces';
 
-const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent }) => {
+const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent, onUploadData }) => {
   const [expanded, setExpanded] = useState(false);
 
   const selectView = (view: Parameters<TopNavigationProps['onSelectComponent']>[0]) => {
@@ -38,6 +38,24 @@ const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent }) => {
             <Nav.Link onClick={() => selectView('LoanCalculation')}>LoanCalculation</Nav.Link>
           </Nav>
         </Navbar.Collapse>
+        <button
+          type="button"
+          onClick={() => {
+            onUploadData();
+            setExpanded(false);
+          }}
+          style={{
+            marginLeft: '0.75rem',
+            border: '1px solid rgba(255, 255, 255, 0.55)',
+            borderRadius: '6px',
+            background: 'transparent',
+            color: '#ffffff',
+            padding: '0.42rem 0.65rem',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          Upload New Data
+        </button>
       </Container>
     </Navbar>
   );

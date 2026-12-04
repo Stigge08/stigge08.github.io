@@ -15,13 +15,14 @@ import CombinedFundDashboard from '../Components/CombinedFundDashboard';
 import JsonExampleModal from '../Components/JSONexample';
 import { FaInfoCircle } from 'react-icons/fa';
 
-const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
+const MainContent: React.FC<MainContentProps> = ({
+  activeComponent,
+  showFundDataPrompt,
+  onCloseFundDataPrompt,
+}) => {
   const [fundData, setFundData] = useState<interFaceFundData[]>(DemoPortfolioData.transactions);
   const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(
     DemoPortfolioData.settings,
-  );
-  const [showFundDataPrompt, setShowFundDataPrompt] = useState(
-    () => localStorage.getItem('portfolioData') === null,
   );
   const [uploadError, setUploadError] = useState('');
   const [showJsonExample, setShowJsonExample] = useState(false);
@@ -83,7 +84,7 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
         setPortfolioSettings(uploadedData.settings);
         localStorage.setItem('portfolioData', JSON.stringify(uploadedData));
         setUploadError('');
-        setShowFundDataPrompt(false);
+        onCloseFundDataPrompt();
       } catch (error) {
         setUploadError(error instanceof Error ? error.message : 'Could not load fund data');
       }
@@ -106,12 +107,7 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
 
   return (
     <>
-      <Modal
-        show={showFundDataPrompt}
-        onHide={() => setShowFundDataPrompt(false)}
-        centered
-        size="sm"
-      >
+      <Modal show={showFundDataPrompt} onHide={onCloseFundDataPrompt} centered size="sm">
         <Modal.Header closeButton>
           <Modal.Title>Get started</Modal.Title>
         </Modal.Header>
@@ -138,7 +134,7 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
               setFundData(DemoPortfolioData.transactions);
               setPortfolioSettings(DemoPortfolioData.settings);
               localStorage.setItem('portfolioData', JSON.stringify(DemoPortfolioData));
-              setShowFundDataPrompt(false);
+              onCloseFundDataPrompt();
             }}
           >
             Use demo data
@@ -167,18 +163,6 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
         className="app-main-content"
         style={{ paddingTop: '74px', paddingBottom: '30px', maxWidth: '1600px' }}
       >
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
-          <Button
-            variant="outline-primary"
-            onClick={() => {
-              setUploadError('');
-              setShowFundDataPrompt(true);
-            }}
-          >
-            Upload New Data
-          </Button>
-        </div>
-
         {activeComponent === 'LoanCalculation' && <LoanCalculation />}
 
         {activeComponent === 'PortfolioOverview' && (
