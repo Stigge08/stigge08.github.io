@@ -198,9 +198,9 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
       </div>
 
       <div
+        className="portfolio-summary-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
           gap: '0.75rem',
           marginBottom: '1.25rem',
         }}
@@ -240,7 +240,10 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
         })}
       </div>
 
-      <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+      <div
+        className="portfolio-desktop-table"
+        style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}
+      >
         <Table hover responsive style={{ marginBottom: 0, minWidth: '980px' }}>
           <thead style={{ background: '#f8fafc' }}>
             <tr>
@@ -358,6 +361,132 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
             </tr>
           </tfoot>
         </Table>
+      </div>
+
+      <div className="portfolio-mobile-funds">
+        {sortedFundOverview.map((fund) => (
+          <div className="portfolio-mobile-fund" key={fund.fundName}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                marginBottom: '0.65rem',
+              }}
+            >
+              <div>
+                <strong>{fund.fundName}</strong>
+                {fund.remainingUnits === 0 && (
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Fully sold</div>
+                )}
+              </div>
+              <strong style={{ color: gainColor(fund.netResult) }}>
+                {formatSignedValue(fund.netResult)}
+              </strong>
+            </div>
+
+            <div className="portfolio-mobile-fund-grid">
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Holding</div>
+                <strong>
+                  {fund.remainingUnits.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
+                  units
+                </strong>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Holding period</div>
+                <strong>{fund.holdingPeriod || '—'}</strong>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Current value</div>
+                <strong className="portfolio-mobile-value">
+                  {formatValue(fund.currentHoldingValue)}
+                </strong>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Cost basis</div>
+                <strong className="portfolio-mobile-value">
+                  {formatValue(fund.totalInvested)}
+                </strong>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Realized / unrealized</div>
+                <div style={{ color: gainColor(fund.realizedGain) }}>
+                  {formatSignedValue(fund.realizedGain)}
+                </div>
+                <div style={{ color: gainColor(fund.unrealizedGain) }}>
+                  {formatSignedValue(fund.unrealizedGain)}
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Total gain</div>
+                <strong style={{ color: gainColor(fund.totalGain) }}>
+                  {formatSignedValue(fund.totalGain)}
+                </strong>
+                <div style={{ color: gainColor(fund.totalGainPercent) }}>
+                  {formatPercent(fund.totalGainPercent)}
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Annual fund cost</div>
+                <strong>{formatValue(fund.fundCostTotal)}</strong>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                  {fund.fundCostPercent.toFixed(2)}%
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Tax estimate</div>
+                <strong>{formatValue(fund.taxes)}</strong>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        <div className="portfolio-mobile-fund">
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+              marginBottom: '0.65rem',
+            }}
+          >
+            <strong>Total</strong>
+            <strong style={{ color: gainColor(totalNetResult) }}>
+              {formatSignedValue(totalNetResult)}
+            </strong>
+          </div>
+          <div className="portfolio-mobile-fund-grid">
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Current value</div>
+              <strong>{formatValue(totalCurrentHoldingValue)}</strong>
+            </div>
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Cost basis</div>
+              <strong>{formatValue(totalInvested)}</strong>
+            </div>
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Realized</div>
+              <strong style={{ color: gainColor(totalRealized) }}>
+                {formatSignedValue(totalRealized)}
+              </strong>
+            </div>
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Unrealized</div>
+              <strong style={{ color: gainColor(totalUnrealizedGain) }}>
+                {formatSignedValue(totalUnrealizedGain)}
+              </strong>
+            </div>
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Annual fund cost</div>
+              <strong>{formatValue(totalFundCosts)}</strong>
+            </div>
+            <div>
+              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Tax estimate</div>
+              <strong>{formatValue(totalTaxes)}</strong>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

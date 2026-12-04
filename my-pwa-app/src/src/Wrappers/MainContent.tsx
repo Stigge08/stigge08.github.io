@@ -5,7 +5,6 @@ import EditableFundTable from '../Components/EditableFundTable';
 import { PortfolioOverview } from '../Components/PortfolioOverview';
 import { FundData } from '../Components/Data/FundData';
 import LoanCalculation from '../Components/LoanCalculation';
-import FundGraph from '../Components/FundGraph';
 import PortfolioPerformance from '../Components/PortfolioPerformance';
 import CombinedFundDashboard from '../Components/CombinedFundDashboard';
 
@@ -17,7 +16,11 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
   );
 
   return (
-    <Container fluid style={{ paddingTop: '74px', paddingBottom: '30px', maxWidth: '1600px' }}>
+    <Container
+      fluid
+      className="app-main-content"
+      style={{ paddingTop: '74px', paddingBottom: '30px', maxWidth: '1600px' }}
+    >
       {activeComponent === 'LoanCalculation' && <LoanCalculation />}
 
       {activeComponent === 'EditableFundTable' && (
@@ -28,7 +31,6 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
       {activeComponent === 'PortfolioPerformance' && (
         <PortfolioPerformance fundData={sortedFundData} />
       )}
-      {activeComponent === ('FundGraph' as const) && <FundGraph fundData={sortedFundData} />}
       {activeComponent === 'CombinedFundDashboard' && (
         <CombinedFundDashboard fundData={sortedFundData} />
       )}

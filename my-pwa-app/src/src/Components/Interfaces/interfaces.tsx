@@ -4,7 +4,6 @@ export type ComponentKey =
   | 'EditableFundTable'
   | 'PortfolioOverview'
   | 'PortfolioPerformance'
-  | 'FundGraph'
   | 'CombinedFundDashboard'
   | 'LoanCalculation';
 

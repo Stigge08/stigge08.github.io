@@ -215,9 +215,9 @@ export const PortfolioPerformance: React.FC<PortfolioPerformanceProps> = ({ fund
       </div>
 
       <div
+        className="performance-summary-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
           gap: '0.75rem',
           marginBottom: '1rem',
         }}
@@ -347,7 +347,7 @@ export const PortfolioPerformance: React.FC<PortfolioPerformanceProps> = ({ fund
           )}
         </div>
 
-        <div style={{ width: '100%', height: '390px' }}>
+        <div className="performance-chart" style={{ width: '100%' }}>
           <ResponsiveContainer>
             <LineChart data={chartData} margin={{ top: 8, right: 12, left: 8, bottom: 8 }}>
               <CartesianGrid stroke="#eef2f7" strokeDasharray="3 3" vertical={false} />
@@ -436,9 +436,9 @@ export const PortfolioPerformance: React.FC<PortfolioPerformanceProps> = ({ fund
       </div>
 
       <div
+        className="performance-details-grid"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.4fr) minmax(260px, 0.6fr)',
           gap: '1rem',
         }}
       >

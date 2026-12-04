@@ -1,6 +1,6 @@
 import React from 'react';
 import { PortfolioOverview } from './PortfolioOverview';
-import FundGraph from './FundGraph';
+import PortfolioPerformance from './PortfolioPerformance';
 import type { interFaceFundData } from './Interfaces/interfaces';
 
 interface CombinedFundDashboardProps {
@@ -38,7 +38,7 @@ const CombinedFundDashboard: React.FC<CombinedFundDashboardProps> = ({ fundData 
           boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
         }}
       >
-        <FundGraph fundData={fundData} />
+        <PortfolioPerformance fundData={fundData} />
       </div>
     </div>
   );
