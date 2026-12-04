@@ -32,6 +32,7 @@ export interface JsonExampleModalProps {
 export interface FundTracking {
   quantity: number; // remaining units
   totalCost: number; // total invested for remaining units
+  originalCost?: number; // all purchases made for this fund
   realizedGain: number; // accumulated gain from sells
   firstBuyDate?: string;
   holdingEndDate?: string;

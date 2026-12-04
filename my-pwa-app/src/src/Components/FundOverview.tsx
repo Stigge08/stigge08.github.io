@@ -57,6 +57,7 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
   const totalCurrentHoldingValue = portfolio.totalCurrentHoldingValue;
   const totalUnrealizedGain = portfolio.totalUnrealizedGain;
   const totalGain = portfolio.totalGain;
+  const totalGainPercent = portfolio.totalGainPercent;
 
   const formatValue = (value: number) =>
     (value * exchangeRate).toLocaleString(undefined, {
@@ -78,6 +79,7 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
     { key: 'unrealizedGain', label: `Unrealized Gain (${targetCurrency})`, isNumeric: true },
     { key: 'holdingPeriod', label: 'Holding Period', isNumeric: false },
     { key: 'totalGain', label: `Total Gain (${targetCurrency})`, isNumeric: true },
+    { key: 'totalGainPercent', label: 'Total Gain (%)', isNumeric: true },
   ];
 
   // Sorting state for table columns
@@ -211,6 +213,16 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
                   );
                 } else if (col.key === 'holdingPeriod') {
                   return <td key={col.key}>{f.holdingPeriod}</td>;
+                } else if (col.key === 'totalGainPercent') {
+                  return (
+                    <td key={col.key}>
+                      {f.totalGainPercent.toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      %
+                    </td>
+                  );
                 } else {
                   return (
                     <td key={col.key}>{formatValue(f[col.key as keyof typeof f] as number)}</td>
@@ -250,6 +262,12 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
                   case 'totalGain':
                     totalValue = totalGain;
                     break;
+                  case 'totalGainPercent':
+                    return (
+                      <td key={col.key}>
+                        <strong>{totalGainPercent.toFixed(2)}%</strong>
+                      </td>
+                    );
                 }
                 return (
                   <td key={col.key}>

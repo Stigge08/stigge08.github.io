@@ -8,6 +8,7 @@ export interface FundOverviewCalculation {
   currentHoldingValue: number;
   unrealizedGain: number;
   totalGain: number;
+  totalGainPercent: number;
   holdingPeriod: string;
 }
 
@@ -18,6 +19,7 @@ export interface PortfolioOverviewCalculation {
   totalCurrentHoldingValue: number;
   totalUnrealizedGain: number;
   totalGain: number;
+  totalGainPercent: number;
 }
 
 export interface PortfolioHistoryPoint {
@@ -43,7 +45,7 @@ export const processTransactions = (fundData: interFaceFundData[]) => {
     if (!name) return;
 
     if (!fundMap[name]) {
-      fundMap[name] = { quantity: 0, totalCost: 0, realizedGain: 0 };
+      fundMap[name] = { quantity: 0, totalCost: 0, originalCost: 0, realizedGain: 0 };
     }
 
     const fund = fundMap[name];
@@ -55,6 +57,7 @@ export const processTransactions = (fundData: interFaceFundData[]) => {
       }
       fund.quantity += transaction.quantity;
       fund.totalCost += transaction.quantity * transaction.unitPrice;
+      fund.originalCost = (fund.originalCost || 0) + transaction.quantity * transaction.unitPrice;
     } else if (transaction.type === 'sell') {
       if (fund.quantity === 0) return;
 
@@ -87,6 +90,9 @@ export const calculatePortfolioOverview = (
   const fundOverview = Object.entries(fundMap).map(([name, fund]) => {
     const currentHoldingValue = fund.quantity * (lastUnitPriceMap[name] || 0);
     const unrealizedGain = currentHoldingValue - fund.totalCost;
+    const totalGain = fund.realizedGain + unrealizedGain;
+    const originalCost = fund.originalCost || fund.totalCost;
+    const totalGainPercent = originalCost > 0 ? (totalGain / originalCost) * 100 : 0;
 
     let holdingPeriod = '';
     if (fund.firstBuyDate) {
@@ -108,7 +114,8 @@ export const calculatePortfolioOverview = (
       realizedGain: fund.realizedGain,
       currentHoldingValue,
       unrealizedGain,
-      totalGain: fund.realizedGain + unrealizedGain,
+      totalGain,
+      totalGainPercent,
       holdingPeriod,
     };
   });
@@ -120,6 +127,12 @@ export const calculatePortfolioOverview = (
     0,
   );
   const totalUnrealizedGain = fundOverview.reduce((sum, fund) => sum + fund.unrealizedGain, 0);
+  const totalOriginalCost = fundOverview.reduce(
+    (sum, fund) => sum + (fundMap[fund.fundName].originalCost || fund.totalInvested),
+    0,
+  );
+  const totalGain = totalRealized + totalUnrealizedGain;
+  const totalGainPercent = totalOriginalCost > 0 ? (totalGain / totalOriginalCost) * 100 : 0;
 
   return {
     fundOverview,
@@ -127,7 +140,8 @@ export const calculatePortfolioOverview = (
     totalRealized,
     totalCurrentHoldingValue,
     totalUnrealizedGain,
-    totalGain: totalRealized + totalUnrealizedGain,
+    totalGain,
+    totalGainPercent,
   };
 };
 
