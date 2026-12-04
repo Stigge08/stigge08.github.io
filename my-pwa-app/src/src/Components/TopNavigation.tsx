@@ -28,7 +28,6 @@ const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent }) => {
         <Navbar.Toggle aria-controls="primary-navigation" />
         <Navbar.Collapse id="primary-navigation">
           <Nav className="me-auto" style={{ gap: '0.3rem' }}>
-            <Nav.Link onClick={() => selectView('EditableFundTable')}>EditFunds</Nav.Link>
             <Nav.Link onClick={() => selectView('CombinedFundDashboard')}>
               Combined Dashboard
             </Nav.Link>

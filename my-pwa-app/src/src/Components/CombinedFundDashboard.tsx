@@ -1,13 +1,19 @@
 import React from 'react';
 import { PortfolioOverview } from './PortfolioOverview';
 import PortfolioPerformance from './PortfolioPerformance';
-import type { interFaceFundData } from './Interfaces/interfaces';
+import type { interFaceFundData, PortfolioSettings } from './Interfaces/interfaces';
 
 interface CombinedFundDashboardProps {
   fundData: interFaceFundData[];
+  portfolioSettings: PortfolioSettings;
+  onSettingsChange: (settings: PortfolioSettings) => void;
 }
 
-const CombinedFundDashboard: React.FC<CombinedFundDashboardProps> = ({ fundData }) => {
+const CombinedFundDashboard: React.FC<CombinedFundDashboardProps> = ({
+  fundData,
+  portfolioSettings,
+  onSettingsChange,
+}) => {
   return (
     <div
       style={{
@@ -26,7 +32,11 @@ const CombinedFundDashboard: React.FC<CombinedFundDashboardProps> = ({ fundData 
           boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
         }}
       >
-        <PortfolioOverview fundData={fundData} />
+        <PortfolioOverview
+          fundData={fundData}
+          portfolioSettings={portfolioSettings}
+          onSettingsChange={onSettingsChange}
+        />
       </div>
 
       <div
@@ -38,7 +48,7 @@ const CombinedFundDashboard: React.FC<CombinedFundDashboardProps> = ({ fundData 
           boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
         }}
       >
-        <PortfolioPerformance fundData={fundData} />
+        <PortfolioPerformance fundData={fundData} portfolioSettings={portfolioSettings} />
       </div>
     </div>
   );

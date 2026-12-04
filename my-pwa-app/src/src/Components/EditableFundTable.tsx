@@ -4,7 +4,11 @@ import type { EditableFundTableProps, interFaceFundData } from './Interfaces/int
 import JsonExampleModal from './JSONexample';
 import { FaInfoCircle } from 'react-icons/fa';
 
-const EditableFundTable: React.FC<EditableFundTableProps> = ({ fundData, setfundData }) => {
+const EditableFundTable: React.FC<EditableFundTableProps> = ({
+  fundData,
+  setfundData,
+  fundNames,
+}) => {
   const [showJsonModal, setShowJsonModal] = useState(false);
 
   const handleChange = (index: number, field: keyof interFaceFundData, value: string | number) => {
@@ -132,11 +136,11 @@ const EditableFundTable: React.FC<EditableFundTableProps> = ({ fundData, setfund
                       onChange={(e) => handleChange(index, 'fundName', e.target.value)}
                     >
                       <option value="">Select Fund</option>
-                      <option value="Nordea Optima">Nordea Optima</option>
-                      <option value="Nordea Global Enhanced Small Cap Fund BP">
-                        Nordea Global Enhanced Small Cap Fund BP
-                      </option>
-                      <option value="Nordea Global">Nordea Global</option>
+                      {fundNames.map((fundName) => (
+                        <option key={fundName} value={fundName}>
+                          {fundName}
+                        </option>
+                      ))}
                     </Form.Select>
                   ) : (
                     row[col as keyof interFaceFundData]

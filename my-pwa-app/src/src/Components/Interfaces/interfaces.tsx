@@ -1,7 +1,6 @@
 // Types
 export type ComponentKey =
   | 'Carousel'
-  | 'EditableFundTable'
   | 'PortfolioOverview'
   | 'PortfolioPerformance'
   | 'CombinedFundDashboard'
@@ -16,11 +15,28 @@ export interface MainContentProps {
   activeComponent: ComponentKey;
 }
 
+export interface FundSetting {
+  annualFundCostPercent: number;
+  taxRate: number;
+}
+
+export interface PortfolioSettings {
+  defaultTaxRate: number;
+  funds: Record<string, FundSetting>;
+}
+
+export interface PortfolioData {
+  settings: PortfolioSettings;
+  transactions: interFaceFundData[];
+}
+
 export interface PortfolioOverviewProps {
   fundData: interFaceFundData[];
-  taxRate?: number;
+  portfolioSettings: PortfolioSettings;
+  onSettingsChange: (settings: PortfolioSettings) => void;
 }
 export interface EditableFundTableProps {
+  fundNames: string[];
   fundData: interFaceFundData[];
   setfundData: React.Dispatch<React.SetStateAction<interFaceFundData[]>>;
 }
@@ -46,5 +62,5 @@ export interface interFaceFundData {
   quantity: number; // number of units bought/sold/held
   unitPrice: number; // price per unit
   note?: string; // optional description
-  fundName: 'Nordea Global Enhanced Small Cap Fund BP' | 'Nordea Optima' | 'Nordea Global' | '';
+  fundName: string;
 }

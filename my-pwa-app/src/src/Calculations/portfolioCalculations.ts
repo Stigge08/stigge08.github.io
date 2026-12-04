@@ -1,4 +1,8 @@
-import type { FundTracking, interFaceFundData } from '../Components/Interfaces/interfaces';
+import type {
+  FundTracking,
+  interFaceFundData,
+  PortfolioSettings,
+} from '../Components/Interfaces/interfaces';
 
 export interface FundOverviewCalculation {
   fundName: string;
@@ -41,11 +45,6 @@ export interface PortfolioHistoryPoint {
 
 const sortTransactions = (fundData: interFaceFundData[]) =>
   [...fundData].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-const FUND_COST_PERCENT: Record<string, number> = {
-  'Nordea Optima': 1.09,
-  'Nordea Global': 1.07,
-};
 
 export const processTransactions = (fundData: interFaceFundData[]) => {
   const sortedData = sortTransactions(fundData);
@@ -95,7 +94,7 @@ export const processTransactions = (fundData: interFaceFundData[]) => {
 
 export const calculatePortfolioOverview = (
   fundData: interFaceFundData[],
-  taxRate = 0.3,
+  portfolioSettings: PortfolioSettings,
 ): PortfolioOverviewCalculation => {
   const sortedData = sortTransactions(fundData);
   const { fundMap, lastUnitPriceMap } = processTransactions(sortedData);
@@ -106,9 +105,10 @@ export const calculatePortfolioOverview = (
     const totalGain = fund.realizedGain + unrealizedGain;
     const originalCost = fund.originalCost || fund.totalCost;
     const totalGainPercent = originalCost > 0 ? (totalGain / originalCost) * 100 : 0;
-    const fundCostPercent = FUND_COST_PERCENT[name] || 0;
+    const fundSetting = portfolioSettings.funds[name];
+    const fundCostPercent = fundSetting?.annualFundCostPercent ?? 0;
     const fundCostTotal = currentHoldingValue * (fundCostPercent / 100);
-    const taxes = fund.realizedGain * taxRate;
+    const taxes = fund.realizedGain * (fundSetting?.taxRate ?? portfolioSettings.defaultTaxRate);
     const netResult = totalGain - fundCostTotal - taxes;
 
     let holdingPeriod = '';
@@ -155,7 +155,7 @@ export const calculatePortfolioOverview = (
   const totalGain = totalRealized + totalUnrealizedGain;
   const totalGainPercent = totalOriginalCost > 0 ? (totalGain / totalOriginalCost) * 100 : 0;
   const totalFundCosts = fundOverview.reduce((sum, fund) => sum + fund.fundCostTotal, 0);
-  const totalTaxes = totalRealized * taxRate;
+  const totalTaxes = fundOverview.reduce((sum, fund) => sum + fund.taxes, 0);
   const totalNetResult = totalGain - totalFundCosts - totalTaxes;
 
   return {

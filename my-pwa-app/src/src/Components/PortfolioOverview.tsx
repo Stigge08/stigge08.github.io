@@ -5,9 +5,10 @@ import { calculatePortfolioOverview } from '../Calculations/portfolioCalculation
 
 export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   fundData,
-  taxRate = 0.3,
+  portfolioSettings,
+  onSettingsChange,
 }) => {
-  const [taxRateInput, setTaxRateInput] = useState(taxRate);
+  const [taxRateInput, setTaxRateInput] = useState(portfolioSettings.defaultTaxRate);
   const [sourceCurrency, setSourceCurrency] = useState('SEK');
   const [targetCurrency, setTargetCurrency] = useState('SEK');
   const [exchangeRate, setExchangeRate] = useState(1);
@@ -48,7 +49,10 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     fetchExchangeRate();
   }, [sourceCurrency, targetCurrency]);
 
-  const portfolio = calculatePortfolioOverview(fundData, taxRateInput);
+  const portfolio = calculatePortfolioOverview(fundData, {
+    ...portfolioSettings,
+    defaultTaxRate: taxRateInput,
+  });
   const fundOverview = portfolio.fundOverview;
 
   const totalInvested = portfolio.totalInvested;
@@ -110,6 +114,38 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     });
   }, [fundOverview, sortConfig]);
 
+  const updateDefaultTaxRate = (value: number) => {
+    setTaxRateInput(value);
+    const funds = Object.fromEntries(
+      Object.entries(portfolioSettings.funds).map(([name, setting]) => [
+        name,
+        { ...setting, taxRate: value },
+      ]),
+    );
+    onSettingsChange({
+      ...portfolioSettings,
+      defaultTaxRate: value,
+      funds,
+    });
+  };
+
+  const updateFundSetting = (
+    fundName: string,
+    field: 'annualFundCostPercent' | 'taxRate',
+    value: number,
+  ) => {
+    onSettingsChange({
+      ...portfolioSettings,
+      funds: {
+        ...portfolioSettings.funds,
+        [fundName]: {
+          ...portfolioSettings.funds[fundName],
+          [field]: value,
+        },
+      },
+    });
+  };
+
   const formatSignedValue = (value: number) => {
     const formatted = formatValue(Math.abs(value));
     return value >= 0 ? `+${formatted}` : `-${formatted}`;
@@ -122,6 +158,17 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     })}%`;
 
   const gainColor = (value: number) => (value >= 0 ? '#16794b' : '#b42318');
+
+  const exportPortfolioData = () => {
+    const data = JSON.stringify({ settings: portfolioSettings, transactions: fundData }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'portfolio-data.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   const summaryCards = [
     { label: 'Current Value', value: formatValue(totalCurrentHoldingValue), tone: 'neutral' },
@@ -163,7 +210,7 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
               min="0"
               max="1"
               value={taxRateInput}
-              onChange={(e) => setTaxRateInput(parseFloat(e.target.value) || 0)}
+              onChange={(e) => updateDefaultTaxRate(parseFloat(e.target.value) || 0)}
               style={{ width: '5rem', marginLeft: '0.5rem' }}
             />
           </label>
@@ -196,6 +243,84 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
           </span>
         </div>
       </div>
+
+      <details
+        style={{
+          border: '1px solid #e2e8f0',
+          borderRadius: '8px',
+          background: '#ffffff',
+          padding: '0.75rem',
+          marginBottom: '1rem',
+        }}
+      >
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Fund settings</summary>
+        <div style={{ display: 'grid', gap: '0.65rem', marginTop: '0.75rem' }}>
+          {Object.entries(portfolioSettings.funds).map(([fundName, setting]) => (
+            <div
+              key={fundName}
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'minmax(180px, 1fr) repeat(2, minmax(120px, 160px))',
+                alignItems: 'center',
+                gap: '0.75rem',
+              }}
+              className="fund-setting-row"
+            >
+              <strong>{fundName}</strong>
+              <label>
+                Fund cost %
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={setting.annualFundCostPercent}
+                  onChange={(event) =>
+                    updateFundSetting(
+                      fundName,
+                      'annualFundCostPercent',
+                      parseFloat(event.target.value) || 0,
+                    )
+                  }
+                  style={{ width: '100%', marginTop: '0.25rem' }}
+                />
+              </label>
+              <label>
+                Tax %
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  value={(setting.taxRate * 100).toFixed(2)}
+                  onChange={(event) =>
+                    updateFundSetting(
+                      fundName,
+                      'taxRate',
+                      (parseFloat(event.target.value) || 0) / 100,
+                    )
+                  }
+                  style={{ width: '100%', marginTop: '0.25rem' }}
+                />
+              </label>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={exportPortfolioData}
+            style={{
+              border: '1px solid #cbd5e1',
+              borderRadius: '6px',
+              background: '#ffffff',
+              color: '#334155',
+              padding: '0.5rem 0.75rem',
+              justifySelf: 'start',
+              cursor: 'pointer',
+            }}
+          >
+            Export portfolio JSON
+          </button>
+        </div>
+      </details>
 
       <div
         className="portfolio-summary-grid"

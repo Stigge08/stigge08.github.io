@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { interFaceFundData } from './Interfaces/interfaces';
+import type { interFaceFundData, PortfolioSettings } from './Interfaces/interfaces';
 import {
   calculatePortfolioHistory,
   calculatePortfolioOverview,
@@ -17,6 +17,7 @@ import {
 
 interface PortfolioPerformanceProps {
   fundData: interFaceFundData[];
+  portfolioSettings: PortfolioSettings;
 }
 
 const FUND_COLORS = ['#2563eb', '#16856b', '#d97706', '#7c3aed', '#dc2626'];
@@ -36,7 +37,10 @@ const formatDate = (value: string) =>
     year: '2-digit',
   }).format(new Date(value));
 
-export const PortfolioPerformance: React.FC<PortfolioPerformanceProps> = ({ fundData }) => {
+export const PortfolioPerformance: React.FC<PortfolioPerformanceProps> = ({
+  fundData,
+  portfolioSettings,
+}) => {
   const [view, setView] = useState<'portfolio' | 'funds'>('portfolio');
   const [range, setRange] = useState<'all' | '3y' | '1y' | '6m'>('all');
   const [visibleMetrics, setVisibleMetrics] = useState<Record<string, boolean>>({
@@ -57,7 +61,10 @@ export const PortfolioPerformance: React.FC<PortfolioPerformanceProps> = ({ fund
   );
 
   const history = useMemo(() => calculatePortfolioHistory(sortedData), [sortedData]);
-  const overview = useMemo(() => calculatePortfolioOverview(sortedData), [sortedData]);
+  const overview = useMemo(
+    () => calculatePortfolioOverview(sortedData, portfolioSettings),
+    [sortedData, portfolioSettings],
+  );
 
   const chartData = useMemo(() => {
     const points = history.map((point) => ({

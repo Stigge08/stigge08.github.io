@@ -112,4 +112,8 @@
   .portfolio-mobile-fund-grid {
     grid-template-columns: 1fr;
   }
+
+  .fund-setting-row {
+    grid-template-columns: 1fr !important;
+  }
 }

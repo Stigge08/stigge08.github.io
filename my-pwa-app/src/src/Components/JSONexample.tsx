@@ -9,17 +9,27 @@ const JsonExampleModal: React.FC<JsonExampleModalProps> = ({ show, onClose }) =>
         <Modal.Title>JSON Example</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <pre>{`[
-  {
-    "date": "2024-06-01",
-    "type": 'holding' | 'buy' | 'sell',
-    "amount": 1000,
-    "quantity": 50,
-    "unitPrice": 20,
-    "note": "Initial investment",
-    "fundName": 'Nordea Global Enhanced Small Cap Fund BP' | 'Nordea Optima' | 'Nordea Global' | ''
-  }
-]`}</pre>
+        <pre>{`{
+  "settings": {
+    "defaultTaxRate": 0.30,
+    "funds": {
+      "Nordea Optima": {
+        "annualFundCostPercent": 1.09,
+        "taxRate": 0.30
+      }
+    }
+  },
+  "transactions": [
+    {
+      "date": "2024-06-01",
+      "type": "holding",
+      "quantity": 50,
+      "unitPrice": 20,
+      "note": "Initial investment",
+      "fundName": "Nordea Optima"
+    }
+  ]
+}`}</pre>
         <a
           href="https://onlinejsonformatter.com/json-beautifier"
           target="_blank"
