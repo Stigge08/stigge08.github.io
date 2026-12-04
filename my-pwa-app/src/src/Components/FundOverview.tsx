@@ -58,11 +58,12 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
     const fund = fundMap[name];
 
     if (t.type === 'buy') {
+      if (fund.quantity === 0) {
+        fund.firstBuyDate = t.date;
+        fund.holdingEndDate = undefined;
+      }
       fund.quantity += t.quantity;
       fund.totalCost += t.quantity * t.unitPrice;
-      if (!fund.firstBuyDate) {
-        fund.firstBuyDate = t.date;
-      }
     } else if (t.type === 'sell') {
       if (fund.quantity === 0) {
         console.warn(`Attempt to sell with zero holdings for ${name}`);
@@ -72,8 +73,12 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
       const costOfSoldUnits = avgCost * t.quantity;
 
       fund.realizedGain += t.quantity * t.unitPrice - costOfSoldUnits; // realized gain
-      fund.quantity -= t.quantity;
+      fund.quantity = Math.max(0, fund.quantity - t.quantity);
       fund.totalCost -= costOfSoldUnits;
+      if (fund.quantity === 0) {
+        fund.totalCost = 0;
+        fund.holdingEndDate = t.date;
+      }
     }
     // 'holding' transactions are ignored for tax purposes
   });
@@ -90,10 +95,11 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
     const unrealizedGain = currentHoldingValue - f.totalCost;
     let holdingPeriod = '';
     if (f.firstBuyDate) {
-      const now = new Date();
+      const endDate = f.quantity === 0 && f.holdingEndDate ? new Date(f.holdingEndDate) : new Date();
       const firstBuy = new Date(f.firstBuyDate);
       const diffInMonths =
-        (now.getFullYear() - firstBuy.getFullYear()) * 12 + (now.getMonth() - firstBuy.getMonth());
+        (endDate.getFullYear() - firstBuy.getFullYear()) * 12 +
+        (endDate.getMonth() - firstBuy.getMonth());
       const years = Math.floor(diffInMonths / 12);
       const months = diffInMonths % 12;
       holdingPeriod = `${years}y ${months}m`;

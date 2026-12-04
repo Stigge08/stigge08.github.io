@@ -4,7 +4,7 @@ import TopNavigation from './src/Components/TopNavigation';
 import type { ComponentKey } from './src/Components/Interfaces/interfaces';
 
 function App() {
-  const [activeComponent, setActiveComponent] = useState<ComponentKey>('EditableFundTable');
+  const [activeComponent, setActiveComponent] = useState<ComponentKey>('CombinedFundDashboard');
   return (
     <>
       <TopNavigation onSelectComponent={setActiveComponent} />

@@ -4,6 +4,7 @@ export type ComponentKey =
   | 'EditableFundTable'
   | 'FundOverview'
   | 'FundGraph'
+  | 'CombinedFundDashboard'
   | 'LoanCalculation';
 
 // ComponentProps
@@ -33,6 +34,7 @@ export interface FundTracking {
   totalCost: number; // total invested for remaining units
   realizedGain: number; // accumulated gain from sells
   firstBuyDate?: string;
+  holdingEndDate?: string;
 }
 
 // Data

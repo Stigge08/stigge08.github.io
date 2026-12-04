@@ -1,0 +1,47 @@
+import React from 'react';
+import { FundOverview } from './FundOverview';
+import FundGraph from './FundGraph';
+import type { interFaceFundData } from './Interfaces/interfaces';
+
+interface CombinedFundDashboardProps {
+  fundData: interFaceFundData[];
+}
+
+const CombinedFundDashboard: React.FC<CombinedFundDashboardProps> = ({ fundData }) => {
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gap: '0.9rem',
+        gridTemplateColumns: '1fr',
+        alignItems: 'start',
+      }}
+    >
+      <div
+        style={{
+          background: '#ffffff',
+          border: '1px solid rgba(15, 23, 42, 0.08)',
+          borderRadius: '16px',
+          padding: '0.6rem',
+          boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
+        }}
+      >
+        <FundOverview fundData={fundData} />
+      </div>
+
+      <div
+        style={{
+          background: '#ffffff',
+          border: '1px solid rgba(15, 23, 42, 0.08)',
+          borderRadius: '16px',
+          padding: '0.6rem',
+          boxShadow: '0 8px 20px rgba(15, 23, 42, 0.04)',
+        }}
+      >
+        <FundGraph fundData={fundData} />
+      </div>
+    </div>
+  );
+};
+
+export default CombinedFundDashboard;

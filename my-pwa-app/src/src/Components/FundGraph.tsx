@@ -47,8 +47,13 @@ const FundGraph: React.FC<FundGraphProps> = ({ fundData }) => {
     const hasSell = transactions.some((t) => t.type === 'sell');
 
     // Track actions per fund
-    const fundActions = new Map<string, { hasBuy: boolean; hasSell: boolean }>();
-    funds.forEach((fund) => fundActions.set(fund, { hasBuy: false, hasSell: false }));
+    const fundActions = new Map<
+      string,
+      { hasBuy: boolean; hasSell: boolean; reachedZero: boolean }
+    >();
+    funds.forEach((fund) =>
+      fundActions.set(fund, { hasBuy: false, hasSell: false, reachedZero: false }),
+    );
 
     // Process all transactions for this date
     transactions.forEach((item) => {
@@ -59,10 +64,17 @@ const FundGraph: React.FC<FundGraphProps> = ({ fundData }) => {
           quantityMap.set(item.fundName, currentQty + item.quantity);
           fundActions.get(item.fundName)!.hasBuy = true;
         } else if (item.type === 'sell') {
-          quantityMap.set(item.fundName, currentQty - item.quantity);
+          const nextQty = Math.max(0, currentQty - item.quantity);
+          quantityMap.set(item.fundName, nextQty);
           fundActions.get(item.fundName)!.hasSell = true;
+          if (currentQty > 0 && nextQty === 0) {
+            fundActions.get(item.fundName)!.reachedZero = true;
+          }
         } else if (item.type === 'holding') {
           quantityMap.set(item.fundName, item.quantity);
+          if (currentQty > 0 && item.quantity === 0) {
+            fundActions.get(item.fundName)!.reachedZero = true;
+          }
         }
 
         // Update net invested
@@ -85,7 +97,7 @@ const FundGraph: React.FC<FundGraphProps> = ({ fundData }) => {
       const value = qty * price;
       if (qty > 0) {
         fundValues[fund] = Math.round(value);
-      } else if (qty === 0) {
+      } else if (fundActions.get(fund)?.reachedZero) {
         fundValues[fund] = 0;
       } else {
         fundValues[fund] = null;

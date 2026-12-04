@@ -6,6 +6,7 @@ import { FundOverview } from '../Components/FundOverview';
 import { FundData } from '../Components/Data/FundData';
 import LoanCalculation from '../Components/LoanCalculation';
 import FundGraph from '../Components/FundGraph';
+import CombinedFundDashboard from '../Components/CombinedFundDashboard';
 
 const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
   const [fundData, setFundData] = useState<interFaceFundData[]>(FundData);
@@ -15,13 +16,18 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
   );
 
   return (
-    <Container style={{ paddingTop: '80px' }}>
+    <Container fluid style={{ paddingTop: '74px', paddingBottom: '30px', maxWidth: '1600px' }}>
       {activeComponent === 'LoanCalculation' && <LoanCalculation />}
+
       {activeComponent === 'EditableFundTable' && (
         <EditableFundTable fundData={sortedFundData} setfundData={setFundData} />
       )}
+
       {activeComponent === 'FundOverview' && <FundOverview fundData={sortedFundData} />}
       {activeComponent === ('FundGraph' as const) && <FundGraph fundData={sortedFundData} />}
+      {activeComponent === 'CombinedFundDashboard' && (
+        <CombinedFundDashboard fundData={sortedFundData} />
+      )}
     </Container>
   );
 };

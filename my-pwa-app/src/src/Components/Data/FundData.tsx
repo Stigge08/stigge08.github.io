@@ -63,4 +63,18 @@ export const FundData: interFaceFundData[] = [
     unitPrice: 1570.08,
     fundName: 'Nordea Optima',
   },
+  {
+    date: '2026-10-24',
+    type: 'holding',
+    quantity: 52956.57,
+    unitPrice: 12.4,
+    fundName: 'Nordea Global',
+  },
+  {
+    date: '2026-10-24',
+    type: 'holding',
+    quantity: 1664.21,
+    unitPrice: 1749.17,
+    fundName: 'Nordea Optima',
+  },
 ];

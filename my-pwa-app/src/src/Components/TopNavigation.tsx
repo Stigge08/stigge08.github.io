@@ -4,12 +4,17 @@ import type { TopNavigationProps } from './Interfaces/interfaces';
 
 const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent }) => {
   return (
-    <Navbar bg="dark" variant="dark" fixed="top">
-      <Container>
-        <Navbar.Brand href="#">Stigge08</Navbar.Brand>
+    <Navbar bg="dark" variant="dark" fixed="top" style={{ minHeight: '56px' }}>
+      <Container fluid style={{ maxWidth: '1600px' }}>
+        <Navbar.Brand href="#" style={{ fontWeight: 700, letterSpacing: '0.02em' }}>
+          Stigge08
+        </Navbar.Brand>
 
-        <Nav className="me-auto">
+        <Nav className="me-auto" style={{ gap: '0.3rem' }}>
           <Nav.Link onClick={() => onSelectComponent('EditableFundTable')}>EditFunds</Nav.Link>
+          <Nav.Link onClick={() => onSelectComponent('CombinedFundDashboard')}>
+            Combined Dashboard
+          </Nav.Link>
           <Nav.Link onClick={() => onSelectComponent('FundOverview')}>FundOverview</Nav.Link>
           <Nav.Link onClick={() => onSelectComponent('FundGraph')}>FundGraph</Nav.Link>
           <Nav.Link onClick={() => onSelectComponent('LoanCalculation')}>LoanCalculation</Nav.Link>
