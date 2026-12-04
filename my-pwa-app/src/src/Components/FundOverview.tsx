@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table } from 'react-bootstrap';
-import type { FundOverviewProps, FundTracking } from './Interfaces/interfaces';
+import type { FundOverviewProps } from './Interfaces/interfaces';
+import { calculatePortfolioOverview } from '../Calculations/portfolioCalculations';
 
 export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 0.3 }) => {
   const [taxRateInput, setTaxRateInput] = useState(taxRate);
@@ -44,85 +45,18 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
     fetchExchangeRate();
   }, [sourceCurrency, targetCurrency]);
 
-  // Sort transactions by date
-  const sortedData = [...fundData].sort(
-    (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
-  );
+  const portfolio = calculatePortfolioOverview(fundData);
+  const fundOverview = portfolio.fundOverview.map((fund) => ({
+    ...fund,
+    taxes: fund.realizedGain * taxRateInput,
+  }));
 
-  const fundMap: Record<string, FundTracking> = {};
-
-  sortedData.forEach((t) => {
-    const name = t.fundName;
-    if (!fundMap[name]) fundMap[name] = { quantity: 0, totalCost: 0, realizedGain: 0 };
-
-    const fund = fundMap[name];
-
-    if (t.type === 'buy') {
-      if (fund.quantity === 0) {
-        fund.firstBuyDate = t.date;
-        fund.holdingEndDate = undefined;
-      }
-      fund.quantity += t.quantity;
-      fund.totalCost += t.quantity * t.unitPrice;
-    } else if (t.type === 'sell') {
-      if (fund.quantity === 0) {
-        console.warn(`Attempt to sell with zero holdings for ${name}`);
-        return;
-      }
-      const avgCost = fund.totalCost / fund.quantity; // average cost per unit
-      const costOfSoldUnits = avgCost * t.quantity;
-
-      fund.realizedGain += t.quantity * t.unitPrice - costOfSoldUnits; // realized gain
-      fund.quantity = Math.max(0, fund.quantity - t.quantity);
-      fund.totalCost -= costOfSoldUnits;
-      if (fund.quantity === 0) {
-        fund.totalCost = 0;
-        fund.holdingEndDate = t.date;
-      }
-    }
-    // 'holding' transactions are ignored for tax purposes
-  });
-
-  const lastUnitPriceMap: Record<string, number> = {};
-  sortedData.forEach((t) => {
-    if (t.type === 'buy' || t.type === 'sell' || t.type === 'holding') {
-      lastUnitPriceMap[t.fundName] = t.unitPrice;
-    }
-  });
-
-  const fundOverview = Object.entries(fundMap).map(([name, f]) => {
-    const currentHoldingValue = f.quantity * (lastUnitPriceMap[name] || 0);
-    const unrealizedGain = currentHoldingValue - f.totalCost;
-    let holdingPeriod = '';
-    if (f.firstBuyDate) {
-      const endDate = f.quantity === 0 && f.holdingEndDate ? new Date(f.holdingEndDate) : new Date();
-      const firstBuy = new Date(f.firstBuyDate);
-      const diffInMonths =
-        (endDate.getFullYear() - firstBuy.getFullYear()) * 12 +
-        (endDate.getMonth() - firstBuy.getMonth());
-      const years = Math.floor(diffInMonths / 12);
-      const months = diffInMonths % 12;
-      holdingPeriod = `${years}y ${months}m`;
-    }
-    return {
-      fundName: name,
-      remainingUnits: f.quantity,
-      totalInvested: f.totalCost,
-      realizedGain: f.realizedGain,
-      taxes: f.realizedGain * taxRateInput,
-      currentHoldingValue,
-      unrealizedGain,
-      totalGain: f.realizedGain + unrealizedGain,
-      holdingPeriod,
-    };
-  });
-
-  const totalInvested = fundOverview.reduce((sum, f) => sum + f.totalInvested, 0);
-  const totalRealized = fundOverview.reduce((sum, f) => sum + f.realizedGain, 0);
-  const totalTaxes = fundOverview.reduce((sum, f) => sum + f.taxes, 0);
-  const totalCurrentHoldingValue = fundOverview.reduce((sum, f) => sum + f.currentHoldingValue, 0);
-  const totalUnrealizedGain = fundOverview.reduce((sum, f) => sum + f.unrealizedGain, 0);
-  const totalGain = totalRealized + totalUnrealizedGain;
+  const totalInvested = portfolio.totalInvested;
+  const totalRealized = portfolio.totalRealized;
+  const totalTaxes = totalRealized * taxRateInput;
+  const totalCurrentHoldingValue = portfolio.totalCurrentHoldingValue;
+  const totalUnrealizedGain = portfolio.totalUnrealizedGain;
+  const totalGain = portfolio.totalGain;
 
   const formatValue = (value: number) =>
     (value * exchangeRate).toLocaleString(undefined, {
