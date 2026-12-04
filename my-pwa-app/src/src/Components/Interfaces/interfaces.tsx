@@ -3,6 +3,7 @@ export type ComponentKey =
   | 'Carousel'
   | 'EditableFundTable'
   | 'PortfolioOverview'
+  | 'PortfolioPerformance'
   | 'FundGraph'
   | 'CombinedFundDashboard'
   | 'LoanCalculation';

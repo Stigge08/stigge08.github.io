@@ -6,6 +6,7 @@ import { PortfolioOverview } from '../Components/PortfolioOverview';
 import { FundData } from '../Components/Data/FundData';
 import LoanCalculation from '../Components/LoanCalculation';
 import FundGraph from '../Components/FundGraph';
+import PortfolioPerformance from '../Components/PortfolioPerformance';
 import CombinedFundDashboard from '../Components/CombinedFundDashboard';
 
 const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
@@ -24,6 +25,9 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
       )}
 
       {activeComponent === 'PortfolioOverview' && <PortfolioOverview fundData={sortedFundData} />}
+      {activeComponent === 'PortfolioPerformance' && (
+        <PortfolioPerformance fundData={sortedFundData} />
+      )}
       {activeComponent === ('FundGraph' as const) && <FundGraph fundData={sortedFundData} />}
       {activeComponent === 'CombinedFundDashboard' && (
         <CombinedFundDashboard fundData={sortedFundData} />
