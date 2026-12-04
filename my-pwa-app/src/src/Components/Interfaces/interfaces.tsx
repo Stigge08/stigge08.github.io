@@ -2,7 +2,7 @@
 export type ComponentKey =
   | 'Carousel'
   | 'EditableFundTable'
-  | 'FundOverview'
+  | 'PortfolioOverview'
   | 'FundGraph'
   | 'CombinedFundDashboard'
   | 'LoanCalculation';
@@ -16,7 +16,7 @@ export interface MainContentProps {
   activeComponent: ComponentKey;
 }
 
-export interface FundOverviewProps {
+export interface PortfolioOverviewProps {
   fundData: interFaceFundData[];
   taxRate?: number;
 }

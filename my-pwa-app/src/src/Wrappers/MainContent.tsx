@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Container } from 'react-bootstrap';
 import type { interFaceFundData, MainContentProps } from '../Components/Interfaces/interfaces';
 import EditableFundTable from '../Components/EditableFundTable';
-import { FundOverview } from '../Components/FundOverview';
+import { PortfolioOverview } from '../Components/PortfolioOverview';
 import { FundData } from '../Components/Data/FundData';
 import LoanCalculation from '../Components/LoanCalculation';
 import FundGraph from '../Components/FundGraph';
@@ -23,7 +23,7 @@ const MainContent: React.FC<MainContentProps> = ({ activeComponent }) => {
         <EditableFundTable fundData={sortedFundData} setfundData={setFundData} />
       )}
 
-      {activeComponent === 'FundOverview' && <FundOverview fundData={sortedFundData} />}
+      {activeComponent === 'PortfolioOverview' && <PortfolioOverview fundData={sortedFundData} />}
       {activeComponent === ('FundGraph' as const) && <FundGraph fundData={sortedFundData} />}
       {activeComponent === 'CombinedFundDashboard' && (
         <CombinedFundDashboard fundData={sortedFundData} />

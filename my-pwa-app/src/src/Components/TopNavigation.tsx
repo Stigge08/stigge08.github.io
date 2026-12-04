@@ -15,7 +15,9 @@ const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent }) => {
           <Nav.Link onClick={() => onSelectComponent('CombinedFundDashboard')}>
             Combined Dashboard
           </Nav.Link>
-          <Nav.Link onClick={() => onSelectComponent('FundOverview')}>FundOverview</Nav.Link>
+          <Nav.Link onClick={() => onSelectComponent('PortfolioOverview')}>
+            Portfolio Overview
+          </Nav.Link>
           <Nav.Link onClick={() => onSelectComponent('FundGraph')}>FundGraph</Nav.Link>
           <Nav.Link onClick={() => onSelectComponent('LoanCalculation')}>LoanCalculation</Nav.Link>
         </Nav>

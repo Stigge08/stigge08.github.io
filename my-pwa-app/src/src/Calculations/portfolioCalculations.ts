@@ -11,6 +11,8 @@ export interface FundOverviewCalculation {
   totalGainPercent: number;
   fundCostPercent: number;
   fundCostTotal: number;
+  taxes: number;
+  netResult: number;
   holdingPeriod: string;
 }
 
@@ -23,6 +25,8 @@ export interface PortfolioOverviewCalculation {
   totalGain: number;
   totalGainPercent: number;
   totalFundCosts: number;
+  totalTaxes: number;
+  totalNetResult: number;
 }
 
 export interface PortfolioHistoryPoint {
@@ -91,6 +95,7 @@ export const processTransactions = (fundData: interFaceFundData[]) => {
 
 export const calculatePortfolioOverview = (
   fundData: interFaceFundData[],
+  taxRate = 0.3,
 ): PortfolioOverviewCalculation => {
   const sortedData = sortTransactions(fundData);
   const { fundMap, lastUnitPriceMap } = processTransactions(sortedData);
@@ -103,6 +108,8 @@ export const calculatePortfolioOverview = (
     const totalGainPercent = originalCost > 0 ? (totalGain / originalCost) * 100 : 0;
     const fundCostPercent = FUND_COST_PERCENT[name] || 0;
     const fundCostTotal = currentHoldingValue * (fundCostPercent / 100);
+    const taxes = fund.realizedGain * taxRate;
+    const netResult = totalGain - fundCostTotal - taxes;
 
     let holdingPeriod = '';
     if (fund.firstBuyDate) {
@@ -128,6 +135,8 @@ export const calculatePortfolioOverview = (
       totalGainPercent,
       fundCostPercent,
       fundCostTotal,
+      taxes,
+      netResult,
       holdingPeriod,
     };
   });
@@ -146,6 +155,8 @@ export const calculatePortfolioOverview = (
   const totalGain = totalRealized + totalUnrealizedGain;
   const totalGainPercent = totalOriginalCost > 0 ? (totalGain / totalOriginalCost) * 100 : 0;
   const totalFundCosts = fundOverview.reduce((sum, fund) => sum + fund.fundCostTotal, 0);
+  const totalTaxes = totalRealized * taxRate;
+  const totalNetResult = totalGain - totalFundCosts - totalTaxes;
 
   return {
     fundOverview,
@@ -156,6 +167,8 @@ export const calculatePortfolioOverview = (
     totalGain,
     totalGainPercent,
     totalFundCosts,
+    totalTaxes,
+    totalNetResult,
   };
 };
 
