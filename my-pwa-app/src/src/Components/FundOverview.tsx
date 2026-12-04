@@ -58,6 +58,7 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
   const totalUnrealizedGain = portfolio.totalUnrealizedGain;
   const totalGain = portfolio.totalGain;
   const totalGainPercent = portfolio.totalGainPercent;
+  const totalFundCosts = portfolio.totalFundCosts;
 
   const formatValue = (value: number) =>
     (value * exchangeRate).toLocaleString(undefined, {
@@ -80,6 +81,8 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
     { key: 'holdingPeriod', label: 'Holding Period', isNumeric: false },
     { key: 'totalGain', label: `Total Gain (${targetCurrency})`, isNumeric: true },
     { key: 'totalGainPercent', label: 'Total Gain (%)', isNumeric: true },
+    { key: 'fundCostPercent', label: 'Fund Cost (%)', isNumeric: true },
+    { key: 'fundCostTotal', label: `Fund Costs Total (${targetCurrency})`, isNumeric: true },
   ];
 
   // Sorting state for table columns
@@ -213,6 +216,8 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
                   );
                 } else if (col.key === 'holdingPeriod') {
                   return <td key={col.key}>{f.holdingPeriod}</td>;
+                } else if (col.key === 'fundCostPercent') {
+                  return <td key={col.key}>{f.fundCostPercent.toFixed(2)}%</td>;
                 } else if (col.key === 'totalGainPercent') {
                   return (
                     <td key={col.key}>
@@ -268,6 +273,11 @@ export const FundOverview: React.FC<FundOverviewProps> = ({ fundData, taxRate = 
                         <strong>{totalGainPercent.toFixed(2)}%</strong>
                       </td>
                     );
+                  case 'fundCostPercent':
+                    return <td key={col.key}></td>;
+                  case 'fundCostTotal':
+                    totalValue = totalFundCosts;
+                    break;
                 }
                 return (
                   <td key={col.key}>

@@ -9,6 +9,8 @@ export interface FundOverviewCalculation {
   unrealizedGain: number;
   totalGain: number;
   totalGainPercent: number;
+  fundCostPercent: number;
+  fundCostTotal: number;
   holdingPeriod: string;
 }
 
@@ -20,6 +22,7 @@ export interface PortfolioOverviewCalculation {
   totalUnrealizedGain: number;
   totalGain: number;
   totalGainPercent: number;
+  totalFundCosts: number;
 }
 
 export interface PortfolioHistoryPoint {
@@ -34,6 +37,11 @@ export interface PortfolioHistoryPoint {
 
 const sortTransactions = (fundData: interFaceFundData[]) =>
   [...fundData].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+const FUND_COST_PERCENT: Record<string, number> = {
+  'Nordea Optima': 1.09,
+  'Nordea Global': 1.07,
+};
 
 export const processTransactions = (fundData: interFaceFundData[]) => {
   const sortedData = sortTransactions(fundData);
@@ -93,6 +101,8 @@ export const calculatePortfolioOverview = (
     const totalGain = fund.realizedGain + unrealizedGain;
     const originalCost = fund.originalCost || fund.totalCost;
     const totalGainPercent = originalCost > 0 ? (totalGain / originalCost) * 100 : 0;
+    const fundCostPercent = FUND_COST_PERCENT[name] || 0;
+    const fundCostTotal = currentHoldingValue * (fundCostPercent / 100);
 
     let holdingPeriod = '';
     if (fund.firstBuyDate) {
@@ -116,6 +126,8 @@ export const calculatePortfolioOverview = (
       unrealizedGain,
       totalGain,
       totalGainPercent,
+      fundCostPercent,
+      fundCostTotal,
       holdingPeriod,
     };
   });
@@ -133,6 +145,7 @@ export const calculatePortfolioOverview = (
   );
   const totalGain = totalRealized + totalUnrealizedGain;
   const totalGainPercent = totalOriginalCost > 0 ? (totalGain / totalOriginalCost) * 100 : 0;
+  const totalFundCosts = fundOverview.reduce((sum, fund) => sum + fund.fundCostTotal, 0);
 
   return {
     fundOverview,
@@ -142,6 +155,7 @@ export const calculatePortfolioOverview = (
     totalUnrealizedGain,
     totalGain,
     totalGainPercent,
+    totalFundCosts,
   };
 };
 
