@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import MainContent from './src/Wrappers/MainContent';
-import TopNavigation from './src/Components/TopNavigation';
+import TopNavigation from './src/Layout/TopNavigation';
 import type { ComponentKey } from './src/Components/Interfaces/interfaces';
 import { LAST_EXPORTED_PORTFOLIO_DATA_KEY } from './src/Components/Data/portfolioData';
 

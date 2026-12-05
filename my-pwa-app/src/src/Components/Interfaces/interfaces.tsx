@@ -80,11 +80,6 @@ export interface LoanCalculationProps {
   onExtraPaymentsChange: (payments: LoanExtraPayment[]) => void;
 }
 
-export interface EditableFundTableProps {
-  fundNames: string[];
-  fundData: interFaceFundData[];
-  setfundData: React.Dispatch<React.SetStateAction<interFaceFundData[]>>;
-}
 export interface JsonExampleModalProps {
   show: boolean;
   onClose: () => void;
