@@ -4,7 +4,6 @@ import {
   FiBriefcase,
   FiDollarSign,
   FiDownload,
-  FiGrid,
   FiMenu,
   FiTrendingUp,
   FiUpload,
@@ -17,7 +16,6 @@ const navigationItems: {
   label: string;
   icon: React.ReactNode;
 }[] = [
-  { key: 'CombinedFundDashboard', label: 'Dashboard', icon: <FiGrid /> },
   { key: 'PortfolioOverview', label: 'Portfolio', icon: <FiBriefcase /> },
   { key: 'PortfolioPerformance', label: 'Performance', icon: <FiTrendingUp /> },
   { key: 'LoanCalculation', label: 'Loan calculator', icon: <FiDollarSign /> },

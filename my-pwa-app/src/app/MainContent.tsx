@@ -17,7 +17,6 @@ import {
 } from '../data/portfolioData';
 import LoanCalculation from '../views/LoanCalculation';
 import PortfolioPerformance from '../views/PortfolioPerformance';
-import CombinedFundDashboard from '../views/CombinedFundDashboard';
 import JsonExampleModal from '../components/JsonExampleModal';
 import { FaInfoCircle } from 'react-icons/fa';
 
@@ -205,14 +204,6 @@ const MainContent: React.FC<MainContentProps> = ({
         )}
         {activeComponent === 'PortfolioPerformance' && (
           <PortfolioPerformance fundData={sortedFundData} portfolioSettings={portfolioSettings} />
-        )}
-        {activeComponent === 'CombinedFundDashboard' && (
-          <CombinedFundDashboard
-            fundData={sortedFundData}
-            portfolioSettings={portfolioSettings}
-            onSettingsChange={updatePortfolioSettings}
-            onTransactionAdd={addTransaction}
-          />
         )}
       </Container>
     </>

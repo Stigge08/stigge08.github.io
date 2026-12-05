@@ -5,7 +5,7 @@ import type { ComponentKey } from './types/interfaces';
 import { LAST_EXPORTED_PORTFOLIO_DATA_KEY } from './data/portfolioData';
 
 function App() {
-  const [activeComponent, setActiveComponent] = useState<ComponentKey>('CombinedFundDashboard');
+  const [activeComponent, setActiveComponent] = useState<ComponentKey>('PortfolioOverview');
   const [hasJsonChanges, setHasJsonChanges] = useState(false);
   const [showFundDataPrompt, setShowFundDataPrompt] = useState(
     () => localStorage.getItem('portfolioData') === null,

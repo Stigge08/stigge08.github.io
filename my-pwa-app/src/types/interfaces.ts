@@ -3,7 +3,6 @@ export type ComponentKey =
   | 'Carousel'
   | 'PortfolioOverview'
   | 'PortfolioPerformance'
-  | 'CombinedFundDashboard'
   | 'LoanCalculation';
 
 // ComponentProps
