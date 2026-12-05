@@ -96,6 +96,7 @@ const transactionsForFund = (fundName: string): PortfolioTransaction[] =>
 export const DemoPortfolioData: PortfolioData = {
   loan: {
     name: 'Muenchener Hypothekenbank',
+    startDate: '2025-11-30',
     amount: 426000,
     interestRate: 3.73,
     termInYears: 10,

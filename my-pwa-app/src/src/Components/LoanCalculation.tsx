@@ -11,6 +11,20 @@ type ScheduleView = 'monthly' | 'yearly';
 
 interface ScheduleRow {
   month: number;
+  loanYear: number;
+  loanMonth: number;
+  calendarYear: number;
+  calendarMonth: number;
+  sondertilgungAvailable: boolean;
+  payment: number;
+  interest: number;
+  principal: number;
+  extra: number;
+  balance: number;
+}
+
+interface YearlyScheduleRow {
+  year: number;
   payment: number;
   interest: number;
   principal: number;
@@ -23,16 +37,42 @@ const currencyFormatter = new Intl.NumberFormat('sv-SE', {
   currency: 'EUR',
 });
 
+const dateFormatter = new Intl.DateTimeFormat('sv-SE', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+});
+
+const monthFormatter = new Intl.DateTimeFormat('sv-SE', {
+  month: 'long',
+  timeZone: 'UTC',
+});
+
 const amountFormatter = new Intl.NumberFormat('sv-SE', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
+
+function getCalendarPeriod(startDate: string, paymentNumber: number) {
+  const [startYear, startMonth] = startDate.split('-').map(Number);
+  const monthIndex = startYear * 12 + startMonth - 1 + paymentNumber - 1;
+
+  return {
+    year: Math.floor(monthIndex / 12),
+    month: (monthIndex % 12) + 1,
+  };
+}
+
+function getCalendarYearForExtraPayment(startDate: string, payment: LoanExtraPayment) {
+  const paymentNumber = (payment.year - 1) * 12 + payment.month;
+  return getCalendarPeriod(startDate, paymentNumber).year;
+}
 
 function generateSchedule(
   initialLoan: number,
   interestRate: number,
   monthlyPayment: number,
   months: number,
+  startDate: string,
   extraPayments: LoanExtraPayment[],
 ): ScheduleRow[] {
   const schedule: ScheduleRow[] = [];
@@ -45,16 +85,17 @@ function generateSchedule(
   for (let i = 1; i <= months; i++) {
     const interest = balance * monthlyRate;
     const principal = monthlyPayment - interest;
-    const calcYear = Math.ceil(i / 12);
-    const currentMonth = i % 12 === 0 ? 12 : i % 12;
+    const loanYear = Math.ceil(i / 12);
+    const loanMonth = ((i - 1) % 12) + 1;
+    const { year: calendarYear, month: calendarMonth } = getCalendarPeriod(startDate, i);
 
-    if (currentYear !== calcYear) {
+    if (currentYear !== loanYear) {
       extraPaidThisYear = 0;
-      currentYear = calcYear;
+      currentYear = loanYear;
     }
 
     const extrasThisMonth = extraPayments.filter(
-      (payment) => payment.year === currentYear && payment.month === currentMonth,
+      (payment) => payment.year === currentYear && payment.month === loanMonth,
     );
 
     let extraAmount = extrasThisMonth.reduce((sum, payment) => sum + payment.amount, 0);
@@ -75,6 +116,11 @@ function generateSchedule(
 
     schedule.push({
       month: i,
+      loanYear,
+      loanMonth,
+      calendarYear,
+      calendarMonth,
+      sondertilgungAvailable: loanYear > 1 && loanMonth === 1,
       payment: monthlyPayment,
       interest,
       principal,
@@ -91,7 +137,6 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
     year: Math.min(2, loanData.termInYears),
     amount: 0,
   });
-  const [paymentsPerYear, setPaymentsPerYear] = useState(12);
   const { extraPayments } = loanData;
 
   const schedule = generateSchedule(
@@ -99,20 +144,28 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
     loanData.interestRate,
     loanData.monthlyPayment,
     loanData.termInYears * 12,
+    loanData.startDate,
     extraPayments,
   );
 
-  const yearlySchedule = [];
-  for (let year = 1; year <= loanData.termInYears; year++) {
-    const months = schedule.slice((year - 1) * 12, year * 12);
-    const payment = months.reduce((sum, month) => sum + month.payment, 0);
-    const interest = months.reduce((sum, month) => sum + month.interest, 0);
-    const principal = months.reduce((sum, month) => sum + month.principal, 0);
-    const extra = months.reduce((sum, month) => sum + month.extra, 0);
-    const balance = months[months.length - 1].balance;
-
-    yearlySchedule.push({ year, payment, interest, principal, extra, balance });
+  const monthsByCalendarYear = new Map<number, ScheduleRow[]>();
+  for (const row of schedule) {
+    const yearRows = monthsByCalendarYear.get(row.calendarYear) ?? [];
+    yearRows.push(row);
+    monthsByCalendarYear.set(row.calendarYear, yearRows);
   }
+
+  const yearlySchedule: YearlyScheduleRow[] = Array.from(
+    monthsByCalendarYear,
+    ([year, months]) => ({
+      year,
+      payment: months.reduce((sum, month) => sum + month.payment, 0),
+      interest: months.reduce((sum, month) => sum + month.interest, 0),
+      principal: months.reduce((sum, month) => sum + month.principal, 0),
+      extra: months.reduce((sum, month) => sum + month.extra, 0),
+      balance: months[months.length - 1].balance,
+    }),
+  );
 
   const totalMonthly = schedule.reduce(
     (total, row) => ({
@@ -138,6 +191,9 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
 
   const totals = view === 'monthly' ? totalMonthly : totalYearly;
   const displayedRows = view === 'monthly' ? schedule : yearlySchedule;
+  const formattedStartDate = dateFormatter.format(
+    new Date(`${loanData.startDate}T00:00:00.000Z`),
+  );
 
   return (
     <main className="loan-calculator">
@@ -152,8 +208,11 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
         </div>
         <div className="loan-plan-badge">
           <FiCalendar aria-hidden="true" />
-          <span>
-            {loanData.name} · {loanData.termInYears}-årig prognos
+          <span className="loan-plan-badge-copy">
+            <span>
+              {loanData.name} · {loanData.termInYears}-årig prognos
+            </span>
+            <span className="loan-plan-start-date">Startdatum: {formattedStartDate}</span>
           </span>
         </div>
       </header>
@@ -231,17 +290,6 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
               }
             />
           </div>
-          <div className="loan-field">
-            <label htmlFor="payments-per-year">Tillfällen per år</label>
-            <input
-              id="payments-per-year"
-              className="form-control"
-              type="number"
-              min="1"
-              value={paymentsPerYear}
-              onChange={(event) => setPaymentsPerYear(Number.parseInt(event.target.value, 10))}
-            />
-          </div>
           <Button
             variant="primary"
             className="loan-add-button"
@@ -262,13 +310,12 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
                 );
                 yearlyAmount = maxYearlyExtra;
               }
-              const monthlyExtra = yearlyAmount / paymentsPerYear;
+              const monthlyExtra = yearlyAmount / 12;
               if (monthlyExtra <= 0) return alert('Beloppet måste vara större än 0');
               const filtered = extraPayments.filter((payment) => payment.year !== yearlyExtra.year);
-              const interval = Math.floor(12 / paymentsPerYear);
-              const newExtras = Array.from({ length: paymentsPerYear }, (_, index) => ({
+              const newExtras = Array.from({ length: 12 }, (_, index) => ({
                 year: yearlyExtra.year,
-                month: 1 + index * interval,
+                month: index + 1,
                 amount: monthlyExtra,
               }));
               onExtraPaymentsChange([...filtered, ...newExtras]);
@@ -332,8 +379,15 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
               ? schedule.map((row) => (
                   <tr key={row.month}>
                     <td>
-                      <span className="loan-period-number">{row.month}</span>
-                      <span className="loan-period-caption">År {Math.ceil(row.month / 12)}</span>
+                      <span className="loan-period-number">
+                        {monthFormatter.format(
+                          new Date(Date.UTC(row.calendarYear, row.calendarMonth - 1, 1)),
+                        )}
+                      </span>
+                      <span className="loan-period-caption">{row.calendarYear}</span>
+                      {row.sondertilgungAvailable && (
+                        <span className="loan-eligibility-marker">Sondertilgung möjlig</span>
+                      )}
                     </td>
                     <td className="loan-numeric">{amountFormatter.format(row.payment)}</td>
                     <td className="loan-numeric loan-muted-value">
@@ -358,8 +412,7 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
                             extraPayments.filter(
                               (payment) =>
                                 !(
-                                  payment.year === Math.ceil(row.month / 12) &&
-                                  payment.month === (row.month % 12 === 0 ? 12 : row.month % 12)
+                                  payment.year === row.loanYear && payment.month === row.loanMonth
                                 ),
                             ),
                           );
@@ -374,7 +427,7 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
                   <tr key={row.year}>
                     <td>
                       <span className="loan-period-number">{row.year}</span>
-                      <span className="loan-period-caption">Årsöversikt</span>
+                      <span className="loan-period-caption">Kalenderår</span>
                     </td>
                     <td className="loan-numeric">{amountFormatter.format(row.payment)}</td>
                     <td className="loan-numeric loan-muted-value">
@@ -392,11 +445,15 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
                         variant="light"
                         size="sm"
                         className="loan-delete-button"
-                        aria-label={`Ta bort extra amortering för år ${row.year}`}
+                        aria-label={`Ta bort extra amortering för kalenderår ${row.year}`}
                         title="Ta bort extra amortering"
                         onClick={() => {
                           onExtraPaymentsChange(
-                            extraPayments.filter((payment) => payment.year !== row.year),
+                            extraPayments.filter(
+                              (payment) =>
+                                getCalendarYearForExtraPayment(loanData.startDate, payment) !==
+                                row.year,
+                            ),
                           );
                         }}
                       >

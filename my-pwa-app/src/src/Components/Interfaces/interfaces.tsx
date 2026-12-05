@@ -38,6 +38,7 @@ export interface LoanExtraPayment {
 
 export interface LoanData {
   name: string;
+  startDate: string;
   amount: number;
   interestRate: number;
   termInYears: number;
