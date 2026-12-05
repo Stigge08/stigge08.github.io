@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Button } from 'react-bootstrap';
-import type { JsonExampleModalProps } from './Interfaces/interfaces';
+import type { JsonExampleModalProps } from '../Interfaces/interfaces';
 
 const JsonExampleModal: React.FC<JsonExampleModalProps> = ({ show, onClose }) => {
   return (
@@ -12,6 +12,7 @@ const JsonExampleModal: React.FC<JsonExampleModalProps> = ({ show, onClose }) =>
         <pre>{`{
   "loan": {
     "name": "Muenchener Hypothekenbank",
+    "startDate": "2025-11-30",
     "amount": 226000,
     "interestRate": 3.73,
     "termInYears": 10,

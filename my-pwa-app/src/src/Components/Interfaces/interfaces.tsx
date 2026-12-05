@@ -9,8 +9,10 @@ export type ComponentKey =
 // ComponentProps
 export interface TopNavigationProps {
   activeComponent: ComponentKey;
+  hasJsonChanges: boolean;
   onSelectComponent: (component: ComponentKey) => void;
   onUploadData: () => void;
+  onExportData: () => void;
 }
 
 export interface MainContentProps {
@@ -18,6 +20,7 @@ export interface MainContentProps {
   showFundDataPrompt: boolean;
   onCloseFundDataPrompt: () => void;
   onOpenFundDataPrompt: () => void;
+  onJsonDirtyChange: (hasChanges: boolean) => void;
 }
 
 export interface FundSetting {
@@ -38,6 +41,7 @@ export interface LoanExtraPayment {
 
 export interface LoanData {
   name: string;
+  startDate: string;
   amount: number;
   interestRate: number;
   termInYears: number;
@@ -67,7 +71,6 @@ export interface LoadedPortfolioData {
 
 export interface PortfolioOverviewProps {
   fundData: interFaceFundData[];
-  loanData: LoanData;
   portfolioSettings: PortfolioSettings;
   onSettingsChange: (settings: PortfolioSettings) => void;
 }

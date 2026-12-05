@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { interFaceFundData, PortfolioSettings } from './Interfaces/interfaces';
+import type { interFaceFundData, PortfolioSettings } from '../Components/Interfaces/interfaces';
 import {
   calculatePortfolioHistory,
   calculatePortfolioOverview,

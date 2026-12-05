@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Table, Form, Button } from 'react-bootstrap';
 import type { EditableFundTableProps, interFaceFundData } from './Interfaces/interfaces';
-import JsonExampleModal from './JSONexample';
+import JsonExampleModal from './Data/JSONexample';
 import { FaInfoCircle } from 'react-icons/fa';
 
 const EditableFundTable: React.FC<EditableFundTableProps> = ({

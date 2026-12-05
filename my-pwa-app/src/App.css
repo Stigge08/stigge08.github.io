@@ -126,6 +126,37 @@
   transform: translateY(0);
 }
 
+.app-export-button {
+  display: inline-flex;
+  min-height: 2.7rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid #15803d;
+  border-radius: 0.8rem;
+  background: #16a34a;
+  box-shadow: 0 5px 12px rgba(22, 163, 74, 0.18);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.app-export-button:hover {
+  transform: translateY(-1px);
+  background: #15803d;
+  box-shadow: 0 7px 16px rgba(22, 163, 74, 0.24);
+}
+
+.app-export-button:active {
+  transform: translateY(0);
+}
+
 .app-navbar .navbar-toggler {
   width: 2.65rem;
   height: 2.65rem;
@@ -138,7 +169,8 @@
 
 .app-navbar .navbar-toggler:focus-visible,
 .app-navbar .nav-link:focus-visible,
-.app-upload-button:focus-visible {
+.app-upload-button:focus-visible,
+.app-export-button:focus-visible {
   outline: 3px solid rgba(59, 130, 246, 0.45);
   outline-offset: 3px;
 }
@@ -189,6 +221,10 @@
     margin-top: 0.5rem;
   }
 
+  .app-export-button {
+    width: 100%;
+  }
+
   .app-navbar .navbar-collapse {
     max-height: calc(100vh - 5.5rem);
     overflow-y: auto;
@@ -197,7 +233,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .app-navbar .app-nav-links .nav-link,
-  .app-upload-button {
+  .app-upload-button,
+  .app-export-button {
     transition: none;
   }
 }
@@ -370,6 +407,18 @@
   color: #2563eb;
 }
 
+.loan-plan-badge-copy {
+  display: grid;
+  gap: 0.1rem;
+  white-space: normal;
+}
+
+.loan-plan-start-date {
+  color: #64748b;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
 .loan-overview-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -476,7 +525,7 @@
 
 .loan-extra-form {
   display: grid;
-  grid-template-columns: minmax(90px, 0.75fr) minmax(150px, 1.25fr) minmax(140px, 1fr) auto;
+  grid-template-columns: minmax(180px, 1.1fr) minmax(140px, 0.9fr) auto;
   align-items: end;
   gap: 0.85rem;
 }
@@ -518,6 +567,12 @@
   font-size: 0.85rem;
   font-weight: 650;
   white-space: nowrap;
+}
+
+.loan-extra-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .loan-schedule-panel {
@@ -623,6 +678,18 @@
   font-size: 0.72rem;
 }
 
+.loan-eligibility-marker {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.4rem;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.65rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
 .loan-muted-value {
   color: #64748b !important;
 }
@@ -712,7 +779,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .loan-add-button {
+  .loan-extra-actions {
     grid-column: 1 / -1;
   }
 }
@@ -808,6 +875,12 @@
 
   .loan-add-button {
     grid-column: auto;
+    width: 100%;
+  }
+
+  .loan-extra-actions {
+    flex-direction: column;
+    align-items: stretch;
     width: 100%;
   }
 

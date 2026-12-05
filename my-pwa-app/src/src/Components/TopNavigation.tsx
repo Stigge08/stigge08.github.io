@@ -3,6 +3,7 @@ import { Container, Navbar, Nav } from 'react-bootstrap';
 import {
   FiBriefcase,
   FiDollarSign,
+  FiDownload,
   FiGrid,
   FiMenu,
   FiTrendingUp,
@@ -24,8 +25,10 @@ const navigationItems: {
 
 const TopNavigation: React.FC<TopNavigationProps> = ({
   activeComponent,
+  hasJsonChanges,
   onSelectComponent,
   onUploadData,
+  onExportData,
 }) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -75,6 +78,19 @@ const TopNavigation: React.FC<TopNavigationProps> = ({
               </Nav.Link>
             ))}
           </Nav>
+          {hasJsonChanges && (
+            <button
+              type="button"
+              className="app-export-button"
+              onClick={() => {
+                onExportData();
+                setExpanded(false);
+              }}
+            >
+              <FiDownload aria-hidden="true" />
+              <span>Export JSON</span>
+            </button>
+          )}
           <button
             type="button"
             className="app-upload-button"

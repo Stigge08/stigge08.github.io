@@ -7,13 +7,24 @@ import type {
   PortfolioTransaction,
 } from '../Interfaces/interfaces';
 
+export const LAST_EXPORTED_PORTFOLIO_DATA_KEY = 'portfolioDataLastExported';
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
-function parseLoan(value: unknown): LoanData {
+const isISODate = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
+function parseLoan(value: unknown, fallbackStartDate: string): LoanData {
   if (
     !isRecord(value) ||
     typeof value.name !== 'string' ||
@@ -30,6 +41,11 @@ function parseLoan(value: unknown): LoanData {
     throw new Error(
       'loan must include a name, positive amount and monthlyPayment, interestRate, and termInYears',
     );
+  }
+
+  const startDate = value.startDate ?? fallbackStartDate;
+  if (!isISODate(startDate)) {
+    throw new Error('loan.startDate must be a valid date in YYYY-MM-DD format');
   }
 
   const termInYears = value.termInYears as number;
@@ -54,6 +70,7 @@ function parseLoan(value: unknown): LoanData {
 
   return {
     name: value.name,
+    startDate,
     amount: value.amount,
     interestRate: value.interestRate,
     termInYears,
@@ -98,8 +115,9 @@ function parseTransaction(value: unknown, fundName?: string): interFaceFundData 
 
 function parseNewPortfolioData(
   value: Record<string, unknown>,
+  fallbackLoan: LoanData,
 ): Omit<LoadedPortfolioData, 'loan'> & { loan: LoanData } {
-  const loan = parseLoan(value.loan);
+  const loan = parseLoan(value.loan, fallbackLoan.startDate);
   if (!Array.isArray(value.funds)) {
     throw new Error('funds must be an array');
   }
@@ -197,7 +215,7 @@ export function parsePortfolioData(value: unknown, fallbackLoan: LoanData): Load
     if (!('loan' in value)) {
       throw new Error('New portfolio data must contain a loan object');
     }
-    return parseNewPortfolioData(value);
+    return parseNewPortfolioData(value, fallbackLoan);
   }
 
   return parseLegacyPortfolioData(value, fallbackLoan);
