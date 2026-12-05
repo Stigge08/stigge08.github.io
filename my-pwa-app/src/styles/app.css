@@ -157,6 +157,199 @@
   transform: translateY(0);
 }
 
+.portfolio-add-fund-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.portfolio-add-fund-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.12);
+}
+
+.portfolio-add-fund-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.portfolio-add-fund-button {
+  min-height: 2.7rem;
+  padding: 0.45rem 0.9rem;
+  border-color: #d7e0eb;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  color: #334155;
+}
+
+.portfolio-add-fund-button:hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.portfolio-summary-card {
+  appearance: none;
+  width: 100%;
+  min-height: 5.25rem;
+  padding: 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.portfolio-summary-card--cost {
+  border-top-color: #94a3b8;
+}
+
+.portfolio-summary-card--net {
+  border-top-color: #2563eb;
+}
+
+.portfolio-summary-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08) !important;
+}
+
+.portfolio-summary-card:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.45);
+  outline-offset: 3px;
+}
+
+.portfolio-summary-card--selected {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.portfolio-summary-filter-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: -0.5rem 0 1rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.portfolio-fund-row {
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.portfolio-fund-row:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.45);
+  outline-offset: -3px;
+}
+
+.portfolio-fund-row--selected > td {
+  background: #eff6ff !important;
+}
+
+.portfolio-fund-select-hint {
+  color: #64748b;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.portfolio-fund-actions-row > td {
+  padding: 0.75rem 1rem;
+  border-top: 0;
+  background: #f8fafc;
+}
+
+.portfolio-fund-actions-pane {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.portfolio-fund-actions-fields {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.portfolio-fund-setting-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.portfolio-mobile-selected-metric {
+  display: grid;
+  gap: 0.3rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.portfolio-mobile-selected-metric span {
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.portfolio-fund-pane-transaction-button {
+  display: inline-flex;
+  min-height: 2.7rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+}
+
+.portfolio-mobile-fund--selectable {
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.portfolio-mobile-fund--selectable:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.45);
+  outline-offset: 2px;
+}
+
+.portfolio-mobile-fund--selected {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.portfolio-mobile-fund--selected .portfolio-fund-actions-pane {
+  margin-top: 0.85rem;
+}
+
+.portfolio-add-fund-button:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.45);
+  outline-offset: 3px;
+}
+
 .app-navbar .navbar-toggler {
   width: 2.65rem;
   height: 2.65rem;
@@ -234,7 +427,11 @@
 @media (prefers-reduced-motion: reduce) {
   .app-navbar .app-nav-links .nav-link,
   .app-upload-button,
-  .app-export-button {
+  .app-export-button,
+  .portfolio-add-fund-button,
+  .portfolio-summary-card,
+  .portfolio-fund-row,
+  .portfolio-mobile-fund--selectable {
     transition: none;
   }
 }
@@ -251,7 +448,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .portfolio-summary-grid > div,
+  .portfolio-summary-grid > *,
   .performance-summary-grid > div {
     min-width: 0;
   }
@@ -297,7 +494,7 @@
     gap: 0.5rem;
   }
 
-  .portfolio-summary-grid > div,
+  .portfolio-summary-grid > *,
   .performance-summary-grid > div {
     padding: 0.7rem !important;
   }
@@ -310,8 +507,17 @@
     grid-template-columns: 1fr;
   }
 
-  .fund-setting-row {
-    grid-template-columns: 1fr !important;
+  .portfolio-fund-actions-pane {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .portfolio-fund-actions-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .portfolio-fund-pane-transaction-button {
+    width: 100%;
   }
 
   .app-navbar {
@@ -321,6 +527,15 @@
 
   .app-navbar-brand {
     margin-right: 0.5rem;
+  }
+
+  .portfolio-add-fund-footer {
+    justify-content: stretch;
+  }
+
+  .portfolio-add-fund-button {
+    width: 100%;
+    justify-content: center;
   }
 
   .app-navbar-collapse {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Dropdown, Form, Modal, Table } from 'react-bootstrap';
-import { FiFilter, FiPlus } from 'react-icons/fi';
+import { FiFilter, FiPlus, FiRepeat } from 'react-icons/fi';
 import AddFundTransactionModal from '../components/AddFundTransactionModal';
 import type { PortfolioOverviewProps } from '../types/interfaces';
 import { calculatePortfolioOverview } from '../calculations/portfolioCalculations';
@@ -11,12 +11,23 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   onSettingsChange,
   onTransactionAdd,
 }) => {
-  const [taxRateInput, setTaxRateInput] = useState(portfolioSettings.defaultTaxRate);
-  const [sourceCurrency, setSourceCurrency] = useState('SEK');
-  const [targetCurrency, setTargetCurrency] = useState('SEK');
-  const [exchangeRate, setExchangeRate] = useState(1);
+  type PortfolioMetric =
+    | 'currentHoldingValue'
+    | 'totalInvested'
+    | 'realizedGain'
+    | 'unrealizedGain'
+    | 'totalGain'
+    | 'totalGainPercent'
+    | 'fundCostTotal'
+    | 'taxes'
+    | 'netResult';
+
   const [showAddFundModal, setShowAddFundModal] = useState(false);
   const [showAddTransactionModal, setShowAddTransactionModal] = useState(false);
+  const [isNewFundTransaction, setIsNewFundTransaction] = useState(false);
+  const [openFundActionsName, setOpenFundActionsName] = useState<string | null>(null);
+  const [selectedPortfolioMetric, setSelectedPortfolioMetric] =
+    useState<PortfolioMetric | null>(null);
   const [preferredTransactionFundName, setPreferredTransactionFundName] = useState<
     string | undefined
   >();
@@ -54,49 +65,12 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     previousFundNames.current = availableFundNames;
   }, [availableFundNames]);
 
-  useEffect(() => {
-    const fetchExchangeRate = async () => {
-      try {
-        if (sourceCurrency === targetCurrency) {
-          setExchangeRate(1);
-          console.log(
-            `[Currency] Source and target currency are the same (${sourceCurrency}). Exchange rate set to 1.`,
-          );
-          return;
-        }
-        const url = `https://api.frankfurter.app/latest?from=${sourceCurrency}&to=${targetCurrency}`;
-        console.log(`[Currency] Fetching exchange rate from: ${url}`);
-        const response = await fetch(url);
-        const data = await response.json();
-        console.log('[Currency] Fetched data:', data);
-
-        if (data && data.rates && typeof data.rates[targetCurrency] === 'number') {
-          setExchangeRate(data.rates[targetCurrency]);
-          console.log(
-            `[Currency] Exchange rate ${sourceCurrency} -> ${targetCurrency}:`,
-            data.rates[targetCurrency],
-          );
-        } else {
-          setExchangeRate(1);
-          console.warn(
-            `[Currency] Could not parse exchange rate for ${sourceCurrency} -> ${targetCurrency}. Fallback to 1.`,
-          );
-        }
-      } catch (error) {
-        setExchangeRate(1);
-        console.error('[Currency] Failed to fetch exchange rate. Fallback to 1.', error);
-      }
-    };
-    fetchExchangeRate();
-  }, [sourceCurrency, targetCurrency]);
-
   const visibleFundNames = availableFundNames.filter((name) => selectedFundNames.has(name));
   const visibleFundNameSet = new Set(visibleFundNames);
   const portfolio = calculatePortfolioOverview(
     fundData.filter((transaction) => visibleFundNameSet.has(transaction.fundName)),
     {
       ...portfolioSettings,
-      defaultTaxRate: taxRateInput,
       funds: Object.fromEntries(
         visibleFundNames.map((name) => [name, portfolioSettings.funds[name]]),
       ),
@@ -118,10 +92,10 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   const totalNetResult = portfolio.totalNetResult;
 
   const formatValue = (value: number) =>
-    (value * exchangeRate).toLocaleString(undefined, {
+    `${value.toLocaleString(undefined, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    });
+    })} SEK`;
 
   type SortDirection = 'asc' | 'desc';
   type SortKey =
@@ -133,7 +107,19 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     | 'totalGain'
     | 'totalGainPercent'
     | 'fundCostTotal'
+    | 'taxes'
     | 'netResult';
+  const metricSortKeys: Record<PortfolioMetric, SortKey> = {
+    currentHoldingValue: 'currentHoldingValue',
+    totalInvested: 'totalInvested',
+    realizedGain: 'realizedGain',
+    unrealizedGain: 'unrealizedGain',
+    totalGain: 'totalGain',
+    totalGainPercent: 'totalGainPercent',
+    fundCostTotal: 'fundCostTotal',
+    taxes: 'taxes',
+    netResult: 'netResult',
+  };
 
   const [sortConfig, setSortConfig] = useState<{
     key: SortKey;
@@ -166,21 +152,6 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     });
   }, [fundOverview, sortConfig]);
 
-  const updateDefaultTaxRate = (value: number) => {
-    setTaxRateInput(value);
-    const funds = Object.fromEntries(
-      Object.entries(portfolioSettings.funds).map(([name, setting]) => [
-        name,
-        { ...setting, taxRate: value },
-      ]),
-    );
-    onSettingsChange({
-      ...portfolioSettings,
-      defaultTaxRate: value,
-      funds,
-    });
-  };
-
   const updateFundSetting = (
     fundName: string,
     field: 'annualFundCostPercent' | 'taxRate',
@@ -204,6 +175,74 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     setNewFundTaxRate((portfolioSettings.defaultTaxRate * 100).toFixed(2));
     setAddFundError('');
     setShowAddFundModal(true);
+  };
+
+  const openAddTransactionModal = (fundName?: string) => {
+    setPreferredTransactionFundName(fundName);
+    setIsNewFundTransaction(false);
+    setShowAddTransactionModal(true);
+  };
+
+  const toggleFundActions = (fundName: string) => {
+    setOpenFundActionsName((openFundName) =>
+      openFundName === fundName ? null : fundName,
+    );
+  };
+
+  const renderFundActionsPane = (fundName: string) => {
+    const setting = portfolioSettings.funds[fundName];
+
+    return (
+      <div
+        className="portfolio-fund-actions-pane"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="portfolio-fund-actions-fields">
+          <label className="portfolio-fund-setting-field">
+            <span>Annual fund cost (%)</span>
+            <Form.Control
+              type="number"
+              step="0.01"
+              min="0"
+              value={setting.annualFundCostPercent}
+              onChange={(event) =>
+                updateFundSetting(
+                  fundName,
+                  'annualFundCostPercent',
+                  parseFloat(event.target.value) || 0,
+                )
+              }
+            />
+          </label>
+          <label className="portfolio-fund-setting-field">
+            <span>Tax rate (%)</span>
+            <Form.Control
+              type="number"
+              step="0.01"
+              min="0"
+              max="100"
+              value={(setting.taxRate * 100).toFixed(2)}
+              onChange={(event) =>
+                updateFundSetting(
+                  fundName,
+                  'taxRate',
+                  (parseFloat(event.target.value) || 0) / 100,
+                )
+              }
+            />
+          </label>
+        </div>
+        <Button
+          type="button"
+          variant="primary"
+          className="portfolio-fund-pane-transaction-button"
+          onClick={() => openAddTransactionModal(fundName)}
+        >
+          <FiRepeat aria-hidden="true" />
+          <span>Add transaction</span>
+        </Button>
+      </div>
+    );
   };
 
   const addFund = (event: React.FormEvent<HTMLFormElement>) => {
@@ -247,6 +286,7 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
       },
     });
     setPreferredTransactionFundName(fundName);
+    setIsNewFundTransaction(true);
     setShowAddFundModal(false);
   };
 
@@ -263,16 +303,108 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
 
   const gainColor = (value: number) => (value >= 0 ? '#16794b' : '#b42318');
 
-  const summaryCards = [
-    { label: 'Current Value', value: formatValue(totalCurrentHoldingValue), tone: 'neutral' },
-    { label: 'Cost Basis', value: formatValue(totalInvested), tone: 'neutral' },
-    { label: 'Realized Gain', value: formatSignedValue(totalRealized), tone: 'gain' },
-    { label: 'Unrealized Gain', value: formatSignedValue(totalUnrealizedGain), tone: 'gain' },
-    { label: 'Total Gain', value: formatSignedValue(totalGain), tone: 'gain' },
-    { label: 'Total Gain', value: formatPercent(totalGainPercent), tone: 'gain' },
-    { label: 'Annual Fund Costs', value: formatValue(totalFundCosts), tone: 'cost' },
-    { label: 'Estimated Net Result', value: formatSignedValue(totalNetResult), tone: 'net' },
+  const summaryCards: {
+    metric: PortfolioMetric;
+    label: string;
+    value: string;
+    tone: 'neutral' | 'gain' | 'cost' | 'net';
+  }[] = [
+    {
+      metric: 'currentHoldingValue',
+      label: 'Current Value',
+      value: formatValue(totalCurrentHoldingValue),
+      tone: 'neutral',
+    },
+    {
+      metric: 'totalInvested',
+      label: 'Cost Basis',
+      value: formatValue(totalInvested),
+      tone: 'neutral',
+    },
+    {
+      metric: 'realizedGain',
+      label: 'Realized Gain',
+      value: formatSignedValue(totalRealized),
+      tone: 'gain',
+    },
+    {
+      metric: 'unrealizedGain',
+      label: 'Unrealized Gain',
+      value: formatSignedValue(totalUnrealizedGain),
+      tone: 'gain',
+    },
+    {
+      metric: 'totalGain',
+      label: 'Total Gain',
+      value: formatSignedValue(totalGain),
+      tone: 'gain',
+    },
+    {
+      metric: 'totalGainPercent',
+      label: 'Total Gain (%)',
+      value: formatPercent(totalGainPercent),
+      tone: 'gain',
+    },
+    {
+      metric: 'fundCostTotal',
+      label: 'Annual Fund Costs',
+      value: formatValue(totalFundCosts),
+      tone: 'cost',
+    },
+    {
+      metric: 'taxes',
+      label: 'Estimated Taxes',
+      value: formatValue(totalTaxes),
+      tone: 'cost',
+    },
+    {
+      metric: 'netResult',
+      label: 'Estimated Net Result',
+      value: formatSignedValue(totalNetResult),
+      tone: 'net',
+    },
   ];
+
+  const selectedMetricLabel = selectedPortfolioMetric
+    ? summaryCards.find((card) => card.metric === selectedPortfolioMetric)?.label
+    : undefined;
+  const toggleSummaryMetric = (metric: PortfolioMetric) => {
+    setSelectedPortfolioMetric((selectedMetric) =>
+      selectedMetric === metric ? null : metric,
+    );
+    setOpenFundActionsName(null);
+  };
+
+  const resetSummaryMetric = () => {
+    setSelectedPortfolioMetric(null);
+    setOpenFundActionsName(null);
+  };
+
+  const formatFundMetric = (
+    fund: (typeof fundOverview)[number],
+    metric: PortfolioMetric,
+  ): string => {
+    switch (metric) {
+      case 'currentHoldingValue':
+        return formatValue(fund.currentHoldingValue);
+      case 'totalInvested':
+        return formatValue(fund.totalInvested);
+      case 'realizedGain':
+        return formatSignedValue(fund.realizedGain);
+      case 'unrealizedGain':
+        return formatSignedValue(fund.unrealizedGain);
+      case 'totalGain':
+        return formatSignedValue(fund.totalGain);
+      case 'totalGainPercent':
+        return formatPercent(fund.totalGainPercent);
+      case 'fundCostTotal':
+        return formatValue(fund.fundCostTotal);
+      case 'taxes':
+        return formatValue(fund.taxes);
+      case 'netResult':
+        return formatSignedValue(fund.netResult);
+    }
+  };
 
   const sortIndicator = (key: SortKey) =>
     sortConfig.key === key ? (sortConfig.direction === 'asc' ? ' ▲' : ' ▼') : '';
@@ -349,152 +481,22 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
         fundNames={availableFundNames}
         fundData={fundData}
         initialFundName={preferredTransactionFundName}
+        isNewFundTransaction={isNewFundTransaction}
         onClose={() => {
           setShowAddTransactionModal(false);
           setPreferredTransactionFundName(undefined);
+          setIsNewFundTransaction(false);
         }}
         onAdd={onTransactionAdd}
       />
 
       <div style={{ margin: '1.5rem 0' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '1rem',
-          flexWrap: 'wrap',
-          marginBottom: '1rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <div>
-            <h3 style={{ marginBottom: '0.25rem' }}>Portfolio Overview</h3>
-            <span style={{ color: '#64748b' }}>Holdings, returns, costs and estimated taxes</span>
-          </div>
-          <Button type="button" onClick={openAddFundModal}>
-            <FiPlus aria-hidden="true" />
-            <span className="ms-1">Add fund</span>
-          </Button>
-          <Button
-            type="button"
-            variant="outline-primary"
-            disabled={availableFundNames.length === 0}
-            onClick={() => {
-              setPreferredTransactionFundName(undefined);
-              setShowAddTransactionModal(true);
-            }}
-          >
-            <FiPlus aria-hidden="true" />
-            <span className="ms-1">Add transaction</span>
-          </Button>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <label htmlFor="taxRateInput">
-            Tax rate
-            <input
-              id="taxRateInput"
-              type="number"
-              step="0.01"
-              min="0"
-              max="1"
-              value={taxRateInput}
-              onChange={(e) => updateDefaultTaxRate(parseFloat(e.target.value) || 0)}
-              style={{ width: '5rem', marginLeft: '0.5rem' }}
-            />
-          </label>
-          <label htmlFor="sourceCurrencySelect">
-            From
-            <select
-              id="sourceCurrencySelect"
-              value={sourceCurrency}
-              onChange={(e) => setSourceCurrency(e.target.value)}
-              style={{ marginLeft: '0.5rem' }}
-            >
-              <option value="SEK">SEK</option>
-              <option value="EUR">EUR</option>
-            </select>
-          </label>
-          <label htmlFor="targetCurrencySelect">
-            To
-            <select
-              id="targetCurrencySelect"
-              value={targetCurrency}
-              onChange={(e) => setTargetCurrency(e.target.value)}
-              style={{ marginLeft: '0.5rem' }}
-            >
-              <option value="SEK">SEK</option>
-              <option value="EUR">EUR</option>
-            </select>
-          </label>
-          <span style={{ color: '#64748b', fontSize: '0.875rem' }}>
-            1 {sourceCurrency} = {exchangeRate.toFixed(4)} {targetCurrency}
-          </span>
-        </div>
+      <div style={{ marginBottom: '1rem' }}>
+        <h3 style={{ marginBottom: '0.25rem' }}>Portfolio Overview</h3>
+        <span style={{ color: '#64748b' }}>
+          Holdings, returns, costs and estimated taxes. Select a fund to manage it.
+        </span>
       </div>
-
-      <details
-        style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: '8px',
-          background: '#ffffff',
-          padding: '0.75rem',
-          marginBottom: '1rem',
-        }}
-      >
-        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Fund settings</summary>
-        <div style={{ display: 'grid', gap: '0.65rem', marginTop: '0.75rem' }}>
-          {Object.entries(portfolioSettings.funds).map(([fundName, setting]) => (
-            <div
-              key={fundName}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'minmax(180px, 1fr) repeat(2, minmax(120px, 160px))',
-                alignItems: 'center',
-                gap: '0.75rem',
-              }}
-              className="fund-setting-row"
-            >
-              <strong>{fundName}</strong>
-              <label>
-                Fund cost %
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={setting.annualFundCostPercent}
-                  onChange={(event) =>
-                    updateFundSetting(
-                      fundName,
-                      'annualFundCostPercent',
-                      parseFloat(event.target.value) || 0,
-                    )
-                  }
-                  style={{ width: '100%', marginTop: '0.25rem' }}
-                />
-              </label>
-              <label>
-                Tax %
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  value={(setting.taxRate * 100).toFixed(2)}
-                  onChange={(event) =>
-                    updateFundSetting(
-                      fundName,
-                      'taxRate',
-                      (parseFloat(event.target.value) || 0) / 100,
-                    )
-                  }
-                  style={{ width: '100%', marginTop: '0.25rem' }}
-                />
-              </label>
-            </div>
-          ))}
-        </div>
-      </details>
 
       <div
         className="portfolio-summary-grid"
@@ -514,19 +516,15 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
                 ? '#475569'
                 : '#0f172a';
           return (
-            <div
-              key={card.label + card.value}
+            <button
+              type="button"
+              key={card.metric}
+              className={`portfolio-summary-card portfolio-summary-card--${card.tone}${
+                selectedPortfolioMetric === card.metric ? ' portfolio-summary-card--selected' : ''
+              }`}
+              aria-pressed={selectedPortfolioMetric === card.metric}
+              onClick={() => toggleSummaryMetric(card.metric)}
               style={{
-                border: '1px solid #e2e8f0',
-                borderTop:
-                  card.tone === 'net'
-                    ? '3px solid #2563eb'
-                    : card.tone === 'cost'
-                      ? '3px solid #94a3b8'
-                      : '3px solid #cbd5e1',
-                borderRadius: '8px',
-                padding: '0.85rem',
-                minHeight: '5.25rem',
                 background: '#ffffff',
               }}
             >
@@ -534,16 +532,31 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
                 {card.label}
               </div>
               <strong style={{ color: valueColor, fontSize: '1.05rem' }}>{card.value}</strong>
-            </div>
+            </button>
           );
         })}
       </div>
+      {selectedPortfolioMetric && (
+        <div className="portfolio-summary-filter-status">
+          <span>Showing {selectedMetricLabel} by fund</span>
+          <Button type="button" variant="outline-secondary" size="sm" onClick={resetSummaryMetric}>
+            Reset selection
+          </Button>
+        </div>
+      )}
 
       <div
         className="portfolio-desktop-table"
         style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}
       >
-        <Table hover responsive style={{ marginBottom: 0, minWidth: '980px' }}>
+        <Table
+          hover
+          responsive
+          style={{
+            marginBottom: 0,
+            minWidth: selectedPortfolioMetric ? '320px' : '980px',
+          }}
+        >
           <thead style={{ background: '#f8fafc' }}>
             <tr>
               <th onClick={() => handleSort('fundName')} style={{ cursor: 'pointer' }}>
@@ -608,123 +621,145 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
                   </div>
                 </div>
               </th>
-              <th>Holding</th>
-              <th onClick={() => handleSort('totalInvested')} style={{ cursor: 'pointer' }}>
-                Value{sortIndicator('totalInvested')}
-              </th>
-              <th onClick={() => handleSort('totalGain')} style={{ cursor: 'pointer' }}>
-                Gain{sortIndicator('totalGain')}
-              </th>
-              <th onClick={() => handleSort('fundCostTotal')} style={{ cursor: 'pointer' }}>
-                Cost / year{sortIndicator('fundCostTotal')}
-              </th>
-              <th>Tax estimate</th>
-              <th onClick={() => handleSort('netResult')} style={{ cursor: 'pointer' }}>
-                Net result{sortIndicator('netResult')}
-              </th>
+              {selectedPortfolioMetric ? (
+                <th
+                  onClick={() => handleSort(metricSortKeys[selectedPortfolioMetric])}
+                  style={{ cursor: 'pointer' }}
+                >
+                  {selectedMetricLabel}
+                  {sortIndicator(metricSortKeys[selectedPortfolioMetric])}
+                </th>
+              ) : (
+                <>
+                  <th>Holding</th>
+                  <th
+                    onClick={() => handleSort('currentHoldingValue')}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    Current value{sortIndicator('currentHoldingValue')}
+                  </th>
+                  <th onClick={() => handleSort('totalGain')} style={{ cursor: 'pointer' }}>
+                    Gain{sortIndicator('totalGain')}
+                  </th>
+                  <th onClick={() => handleSort('fundCostTotal')} style={{ cursor: 'pointer' }}>
+                    Cost / year{sortIndicator('fundCostTotal')}
+                  </th>
+                  <th onClick={() => handleSort('taxes')} style={{ cursor: 'pointer' }}>
+                    Tax estimate{sortIndicator('taxes')}
+                  </th>
+                  <th onClick={() => handleSort('netResult')} style={{ cursor: 'pointer' }}>
+                    Net result{sortIndicator('netResult')}
+                  </th>
+                </>
+              )}
             </tr>
           </thead>
           <tbody>
             {sortedFundOverview.length === 0 && (
               <tr>
-                <td colSpan={7} className="text-center text-body-secondary py-4">
+                <td
+                  colSpan={selectedPortfolioMetric ? 2 : 7}
+                  className="text-center text-body-secondary py-4"
+                >
                   Select one or more funds to show.
                 </td>
               </tr>
             )}
             {sortedFundOverview.map((fund) => (
-              <tr key={fund.fundName}>
-                <td>
-                  <strong>{fund.fundName}</strong>
-                  {fund.remainingUnits === 0 && (
-                    <span
-                      style={{
-                        display: 'block',
-                        color: '#64748b',
-                        fontSize: '0.75rem',
-                        marginTop: '0.15rem',
-                      }}
-                    >
-                      {fund.hasTransactions ? 'Fully sold' : 'No transactions yet'}
-                    </span>
+              <React.Fragment key={fund.fundName}>
+                <tr
+                  className={
+                    openFundActionsName === fund.fundName
+                      ? 'portfolio-fund-row portfolio-fund-row--selected'
+                      : 'portfolio-fund-row'
+                  }
+                  tabIndex={0}
+                  aria-expanded={openFundActionsName === fund.fundName}
+                  onClick={() => toggleFundActions(fund.fundName)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.target === event.currentTarget &&
+                      (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                      event.preventDefault();
+                      toggleFundActions(fund.fundName);
+                    }
+                  }}
+                >
+                  <td>
+                    <strong>{fund.fundName}</strong>
+                    {fund.remainingUnits === 0 && (
+                      <span
+                        style={{
+                          display: 'block',
+                          color: '#64748b',
+                          fontSize: '0.75rem',
+                          marginTop: '0.15rem',
+                        }}
+                      >
+                        {fund.hasTransactions ? 'Fully sold' : 'No transactions yet'}
+                      </span>
+                    )}
+                  </td>
+                  {selectedPortfolioMetric ? (
+                    <td>
+                      <strong>{formatFundMetric(fund, selectedPortfolioMetric)}</strong>
+                    </td>
+                  ) : (
+                    <>
+                      <td>
+                        <div>
+                          {fund.remainingUnits.toLocaleString(undefined, {
+                            maximumFractionDigits: 2,
+                          })}{' '}
+                          units
+                        </div>
+                        <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
+                          {fund.holdingPeriod || '—'}
+                        </div>
+                      </td>
+                      <td>
+                        <strong>{formatValue(fund.currentHoldingValue)}</strong>
+                        <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
+                          Cost basis {formatValue(fund.totalInvested)}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ color: gainColor(fund.realizedGain), fontWeight: 600 }}>
+                          {formatSignedValue(fund.realizedGain)} realized
+                        </div>
+                        <div style={{ color: gainColor(fund.unrealizedGain) }}>
+                          {formatSignedValue(fund.unrealizedGain)} unrealized
+                        </div>
+                        <div style={{ color: gainColor(fund.totalGain), fontSize: '0.78rem' }}>
+                          {formatPercent(fund.totalGainPercent)} total
+                        </div>
+                      </td>
+                      <td>
+                        <strong>{formatValue(fund.fundCostTotal)}</strong>
+                        <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
+                          {fund.fundCostPercent.toFixed(2)}% annual
+                        </div>
+                      </td>
+                      <td>{formatValue(fund.taxes)}</td>
+                      <td>
+                        <strong style={{ color: gainColor(fund.netResult) }}>
+                          {formatSignedValue(fund.netResult)}
+                        </strong>
+                      </td>
+                    </>
                   )}
-                </td>
-                <td>
-                  <div>
-                    {fund.remainingUnits.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
-                    units
-                  </div>
-                  <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
-                    {fund.holdingPeriod || '—'}
-                  </div>
-                </td>
-                <td>
-                  <div>
-                    <strong>{formatValue(fund.currentHoldingValue)}</strong>
-                  </div>
-                  <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
-                    Cost basis {formatValue(fund.totalInvested)}
-                  </div>
-                </td>
-                <td>
-                  <div style={{ color: gainColor(fund.realizedGain), fontWeight: 600 }}>
-                    {formatSignedValue(fund.realizedGain)} realized
-                  </div>
-                  <div style={{ color: gainColor(fund.unrealizedGain) }}>
-                    {formatSignedValue(fund.unrealizedGain)} unrealized
-                  </div>
-                  <div style={{ color: gainColor(fund.totalGain), fontSize: '0.78rem' }}>
-                    {formatPercent(fund.totalGainPercent)} total
-                  </div>
-                </td>
-                <td>
-                  <strong>{formatValue(fund.fundCostTotal)}</strong>
-                  <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
-                    {fund.fundCostPercent.toFixed(2)}% annual
-                  </div>
-                </td>
-                <td>{formatValue(fund.taxes)}</td>
-                <td>
-                  <strong style={{ color: gainColor(fund.netResult) }}>
-                    {formatSignedValue(fund.netResult)}
-                  </strong>
-                </td>
-              </tr>
+                </tr>
+                {openFundActionsName === fund.fundName && (
+                  <tr className="portfolio-fund-actions-row">
+                    <td colSpan={selectedPortfolioMetric ? 2 : 7}>
+                      {renderFundActionsPane(fund.fundName)}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
             ))}
           </tbody>
-          <tfoot>
-            <tr style={{ background: '#f8fafc' }}>
-              <td>
-                <strong>Total</strong>
-              </td>
-              <td>{fundOverview.length} funds</td>
-              <td>
-                <strong>{formatValue(totalCurrentHoldingValue)}</strong>
-                <div style={{ color: '#64748b', fontSize: '0.78rem' }}>
-                  Cost basis {formatValue(totalInvested)}
-                </div>
-              </td>
-              <td>
-                <strong style={{ color: gainColor(totalGain) }}>
-                  {formatSignedValue(totalGain)}
-                </strong>
-                <div style={{ color: gainColor(totalGainPercent), fontSize: '0.78rem' }}>
-                  {formatPercent(totalGainPercent)} total
-                </div>
-              </td>
-              <td>
-                <strong>{formatValue(totalFundCosts)}</strong>
-              </td>
-              <td>
-                <strong>{formatValue(totalTaxes)}</strong>
-              </td>
-              <td>
-                <strong style={{ color: gainColor(totalNetResult) }}>
-                  {formatSignedValue(totalNetResult)}
-                </strong>
-              </td>
-            </tr>
-          </tfoot>
         </Table>
       </div>
 
@@ -735,7 +770,27 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
           </div>
         )}
         {sortedFundOverview.map((fund) => (
-          <div className="portfolio-mobile-fund" key={fund.fundName}>
+          <div
+            className={
+              openFundActionsName === fund.fundName
+                ? 'portfolio-mobile-fund portfolio-mobile-fund--selected'
+                : 'portfolio-mobile-fund portfolio-mobile-fund--selectable'
+            }
+            key={fund.fundName}
+            tabIndex={0}
+            aria-expanded={openFundActionsName === fund.fundName}
+            aria-label={`Select ${fund.fundName} to open fund actions`}
+            onClick={() => toggleFundActions(fund.fundName)}
+            onKeyDown={(event) => {
+              if (
+                event.target === event.currentTarget &&
+                (event.key === 'Enter' || event.key === ' ')
+              ) {
+                event.preventDefault();
+                toggleFundActions(fund.fundName);
+              }
+            }}
+          >
             <div
               style={{
                 display: 'flex',
@@ -746,119 +801,102 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
             >
               <div>
                 <strong>{fund.fundName}</strong>
+                <span className="portfolio-fund-select-hint d-block">
+                  {openFundActionsName === fund.fundName ? 'Selected' : 'Select fund'}
+                </span>
                 {fund.remainingUnits === 0 && (
                   <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
                     {fund.hasTransactions ? 'Fully sold' : 'No transactions yet'}
                   </div>
                 )}
               </div>
-              <strong style={{ color: gainColor(fund.netResult) }}>
-                {formatSignedValue(fund.netResult)}
-              </strong>
+              {!selectedPortfolioMetric && (
+                <strong style={{ color: gainColor(fund.netResult) }}>
+                  {formatSignedValue(fund.netResult)}
+                </strong>
+              )}
             </div>
 
-            <div className="portfolio-mobile-fund-grid">
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Holding</div>
-                <strong>
-                  {fund.remainingUnits.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
-                  units
-                </strong>
+            {selectedPortfolioMetric ? (
+              <div className="portfolio-mobile-selected-metric">
+                <span>{selectedMetricLabel}</span>
+                <strong>{formatFundMetric(fund, selectedPortfolioMetric)}</strong>
               </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Holding period</div>
-                <strong>{fund.holdingPeriod || '—'}</strong>
-              </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Current value</div>
-                <strong className="portfolio-mobile-value">
-                  {formatValue(fund.currentHoldingValue)}
-                </strong>
-              </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Cost basis</div>
-                <strong className="portfolio-mobile-value">
-                  {formatValue(fund.totalInvested)}
-                </strong>
-              </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Realized / unrealized</div>
-                <div style={{ color: gainColor(fund.realizedGain) }}>
-                  {formatSignedValue(fund.realizedGain)}
+            ) : (
+              <div className="portfolio-mobile-fund-grid">
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Holding</div>
+                  <strong>
+                    {fund.remainingUnits.toLocaleString(undefined, {
+                      maximumFractionDigits: 2,
+                    })}{' '}
+                    units
+                  </strong>
                 </div>
-                <div style={{ color: gainColor(fund.unrealizedGain) }}>
-                  {formatSignedValue(fund.unrealizedGain)}
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Holding period</div>
+                  <strong>{fund.holdingPeriod || '—'}</strong>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Current value</div>
+                  <strong className="portfolio-mobile-value">
+                    {formatValue(fund.currentHoldingValue)}
+                  </strong>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Cost basis</div>
+                  <strong className="portfolio-mobile-value">
+                    {formatValue(fund.totalInvested)}
+                  </strong>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                    Realized / unrealized
+                  </div>
+                  <div style={{ color: gainColor(fund.realizedGain) }}>
+                    {formatSignedValue(fund.realizedGain)}
+                  </div>
+                  <div style={{ color: gainColor(fund.unrealizedGain) }}>
+                    {formatSignedValue(fund.unrealizedGain)}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Total gain</div>
+                  <strong style={{ color: gainColor(fund.totalGain) }}>
+                    {formatSignedValue(fund.totalGain)}
+                  </strong>
+                  <div style={{ color: gainColor(fund.totalGainPercent) }}>
+                    {formatPercent(fund.totalGainPercent)}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Annual fund cost</div>
+                  <strong>{formatValue(fund.fundCostTotal)}</strong>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                    {fund.fundCostPercent.toFixed(2)}%
+                  </div>
+                </div>
+                <div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Tax estimate</div>
+                  <strong>{formatValue(fund.taxes)}</strong>
                 </div>
               </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Total gain</div>
-                <strong style={{ color: gainColor(fund.totalGain) }}>
-                  {formatSignedValue(fund.totalGain)}
-                </strong>
-                <div style={{ color: gainColor(fund.totalGainPercent) }}>
-                  {formatPercent(fund.totalGainPercent)}
-                </div>
-              </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Annual fund cost</div>
-                <strong>{formatValue(fund.fundCostTotal)}</strong>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
-                  {fund.fundCostPercent.toFixed(2)}%
-                </div>
-              </div>
-              <div>
-                <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Tax estimate</div>
-                <strong>{formatValue(fund.taxes)}</strong>
-              </div>
-            </div>
+              )}
+            {openFundActionsName === fund.fundName && renderFundActionsPane(fund.fundName)}
           </div>
         ))}
 
-        <div className="portfolio-mobile-fund">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: '0.75rem',
-              marginBottom: '0.65rem',
-            }}
-          >
-            <strong>Total</strong>
-            <strong style={{ color: gainColor(totalNetResult) }}>
-              {formatSignedValue(totalNetResult)}
-            </strong>
-          </div>
-          <div className="portfolio-mobile-fund-grid">
-            <div>
-              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Current value</div>
-              <strong>{formatValue(totalCurrentHoldingValue)}</strong>
-            </div>
-            <div>
-              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Cost basis</div>
-              <strong>{formatValue(totalInvested)}</strong>
-            </div>
-            <div>
-              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Realized</div>
-              <strong style={{ color: gainColor(totalRealized) }}>
-                {formatSignedValue(totalRealized)}
-              </strong>
-            </div>
-            <div>
-              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Unrealized</div>
-              <strong style={{ color: gainColor(totalUnrealizedGain) }}>
-                {formatSignedValue(totalUnrealizedGain)}
-              </strong>
-            </div>
-            <div>
-              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Annual fund cost</div>
-              <strong>{formatValue(totalFundCosts)}</strong>
-            </div>
-            <div>
-              <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Tax estimate</div>
-              <strong>{formatValue(totalTaxes)}</strong>
-            </div>
-          </div>
-        </div>
+      </div>
+      <div className="portfolio-add-fund-footer">
+        <Button
+          type="button"
+          variant="outline-secondary"
+          className="portfolio-add-fund-button"
+          onClick={openAddFundModal}
+        >
+          <FiPlus aria-hidden="true" />
+          <span>Add fund</span>
+        </Button>
       </div>
       </div>
     </>
