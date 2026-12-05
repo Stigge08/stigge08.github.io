@@ -9,6 +9,7 @@ interface AddFundTransactionModalProps {
   fundNames: string[];
   fundData: interFaceFundData[];
   initialFundName?: string;
+  isNewFundTransaction?: boolean;
   onClose: () => void;
   onAdd: (transaction: interFaceFundData) => void;
 }
@@ -25,6 +26,7 @@ const AddFundTransactionModal: FC<AddFundTransactionModalProps> = ({
   fundNames,
   fundData,
   initialFundName,
+  isNewFundTransaction = false,
   onClose,
   onAdd,
 }) => {
@@ -113,7 +115,7 @@ const AddFundTransactionModal: FC<AddFundTransactionModalProps> = ({
           <Modal.Title>Add a fund transaction</Modal.Title>
         </Modal.Header>
         <Modal.Body>
-          {initialFundName && (
+          {isNewFundTransaction && (
             <p className="text-body-secondary small">
               Optional: add the new fund&apos;s first transaction now, or cancel and do it later.
             </p>
