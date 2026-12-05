@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Form, Modal, Table } from 'react-bootstrap';
-import { FiPlus } from 'react-icons/fi';
+import { Button, Dropdown, Form, Modal, Table } from 'react-bootstrap';
+import { FiFilter, FiPlus } from 'react-icons/fi';
 import AddFundTransactionModal from '../components/AddFundTransactionModal';
 import type { PortfolioOverviewProps } from '../types/interfaces';
 import { calculatePortfolioOverview } from '../calculations/portfolioCalculations';
@@ -30,6 +30,29 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     () => Object.keys(portfolioSettings.funds).sort((a, b) => a.localeCompare(b)),
     [portfolioSettings.funds],
   );
+  const previousFundNames = React.useRef(availableFundNames);
+  const [selectedFundNames, setSelectedFundNames] = useState(
+    () => new Set(availableFundNames),
+  );
+
+  useEffect(() => {
+    const previousNames = new Set(previousFundNames.current);
+    const currentNames = new Set(availableFundNames);
+    const addedFundNames = availableFundNames.filter((name) => !previousNames.has(name));
+
+    setSelectedFundNames((selectedNames) => {
+      const nextNames = new Set([...selectedNames].filter((name) => currentNames.has(name)));
+      addedFundNames.forEach((name) => nextNames.add(name));
+      if (
+        nextNames.size === selectedNames.size &&
+        [...nextNames].every((name) => selectedNames.has(name))
+      ) {
+        return selectedNames;
+      }
+      return nextNames;
+    });
+    previousFundNames.current = availableFundNames;
+  }, [availableFundNames]);
 
   useEffect(() => {
     const fetchExchangeRate = async () => {
@@ -67,11 +90,22 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     fetchExchangeRate();
   }, [sourceCurrency, targetCurrency]);
 
-  const portfolio = calculatePortfolioOverview(fundData, {
-    ...portfolioSettings,
-    defaultTaxRate: taxRateInput,
-  });
+  const visibleFundNames = availableFundNames.filter((name) => selectedFundNames.has(name));
+  const visibleFundNameSet = new Set(visibleFundNames);
+  const portfolio = calculatePortfolioOverview(
+    fundData.filter((transaction) => visibleFundNameSet.has(transaction.fundName)),
+    {
+      ...portfolioSettings,
+      defaultTaxRate: taxRateInput,
+      funds: Object.fromEntries(
+        visibleFundNames.map((name) => [name, portfolioSettings.funds[name]]),
+      ),
+    },
+  );
   const fundOverview = portfolio.fundOverview;
+  const selectedFundCount = visibleFundNames.length;
+  const allFundsSelected =
+    availableFundNames.length > 0 && selectedFundCount === availableFundNames.length;
 
   const totalInvested = portfolio.totalInvested;
   const totalRealized = portfolio.totalRealized;
@@ -513,7 +547,66 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
           <thead style={{ background: '#f8fafc' }}>
             <tr>
               <th onClick={() => handleSort('fundName')} style={{ cursor: 'pointer' }}>
-                Fund{sortIndicator('fundName')}
+                <div className="d-flex align-items-center gap-1">
+                  <span>Fund{sortIndicator('fundName')}</span>
+                  <div onClick={(event) => event.stopPropagation()}>
+                    <Dropdown autoClose="outside">
+                      <Dropdown.Toggle
+                        variant="link"
+                        className="p-0 text-secondary text-decoration-none"
+                        id="portfolio-fund-filter"
+                        disabled={availableFundNames.length === 0}
+                        aria-label={`Filter funds to show (${selectedFundCount} of ${availableFundNames.length} selected)`}
+                        title="Filter funds to show"
+                      >
+                        <FiFilter aria-hidden="true" />
+                        <span className="badge text-bg-secondary ms-1">
+                          {selectedFundCount}/{availableFundNames.length}
+                        </span>
+                      </Dropdown.Toggle>
+                      <Dropdown.Menu style={{ minWidth: '16rem' }}>
+                        <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                          <strong>Show funds</strong>
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="p-0"
+                            onClick={() =>
+                              setSelectedFundNames(
+                                allFundsSelected ? new Set() : new Set(availableFundNames),
+                              )
+                            }
+                          >
+                            {allFundsSelected ? 'Clear all' : 'Select all'}
+                          </Button>
+                        </div>
+                        <div
+                          className="px-3 py-2"
+                          style={{ maxHeight: 'min(50vh, 20rem)', overflowY: 'auto' }}
+                        >
+                          {availableFundNames.map((fundName, index) => (
+                            <Form.Check
+                              key={fundName}
+                              id={`portfolio-fund-filter-${index}`}
+                              type="checkbox"
+                              label={fundName}
+                              checked={selectedFundNames.has(fundName)}
+                              onChange={() =>
+                                setSelectedFundNames((selectedNames) => {
+                                  const nextNames = new Set(selectedNames);
+                                  if (nextNames.has(fundName)) nextNames.delete(fundName);
+                                  else nextNames.add(fundName);
+                                  return nextNames;
+                                })
+                              }
+                            />
+                          ))}
+                        </div>
+                      </Dropdown.Menu>
+                    </Dropdown>
+                  </div>
+                </div>
               </th>
               <th>Holding</th>
               <th onClick={() => handleSort('totalInvested')} style={{ cursor: 'pointer' }}>
@@ -532,6 +625,13 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
             </tr>
           </thead>
           <tbody>
+            {sortedFundOverview.length === 0 && (
+              <tr>
+                <td colSpan={7} className="text-center text-body-secondary py-4">
+                  Select one or more funds to show.
+                </td>
+              </tr>
+            )}
             {sortedFundOverview.map((fund) => (
               <tr key={fund.fundName}>
                 <td>
@@ -629,6 +729,11 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
       </div>
 
       <div className="portfolio-mobile-funds">
+        {sortedFundOverview.length === 0 && (
+          <div className="portfolio-mobile-fund text-body-secondary">
+            Select one or more funds to show.
+          </div>
+        )}
         {sortedFundOverview.map((fund) => (
           <div className="portfolio-mobile-fund" key={fund.fundName}>
             <div
