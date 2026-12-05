@@ -3,7 +3,6 @@ export type ComponentKey =
   | 'Carousel'
   | 'PortfolioOverview'
   | 'PortfolioPerformance'
-  | 'CombinedFundDashboard'
   | 'LoanCalculation';
 
 // ComponentProps
@@ -73,6 +72,7 @@ export interface PortfolioOverviewProps {
   fundData: interFaceFundData[];
   portfolioSettings: PortfolioSettings;
   onSettingsChange: (settings: PortfolioSettings) => void;
+  onTransactionAdd: (transaction: interFaceFundData) => void;
 }
 
 export interface LoanCalculationProps {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { Container } from 'react-bootstrap';
 import type {
+  interFaceFundData,
   LoanExtraPayment,
   LoadedPortfolioData,
   MainContentProps,
@@ -16,7 +17,6 @@ import {
 } from '../data/portfolioData';
 import LoanCalculation from '../views/LoanCalculation';
 import PortfolioPerformance from '../views/PortfolioPerformance';
-import CombinedFundDashboard from '../views/CombinedFundDashboard';
 import JsonExampleModal from '../components/JsonExampleModal';
 import { FaInfoCircle } from 'react-icons/fa';
 
@@ -120,6 +120,13 @@ const MainContent: React.FC<MainContentProps> = ({
     });
   };
 
+  const addTransaction = (transaction: interFaceFundData) => {
+    savePortfolioState({
+      ...portfolioState,
+      transactions: [...portfolioState.transactions, transaction],
+    });
+  };
+
   const sortedFundData = [...fundData].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   );
@@ -192,17 +199,11 @@ const MainContent: React.FC<MainContentProps> = ({
             fundData={sortedFundData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
+            onTransactionAdd={addTransaction}
           />
         )}
         {activeComponent === 'PortfolioPerformance' && (
           <PortfolioPerformance fundData={sortedFundData} portfolioSettings={portfolioSettings} />
-        )}
-        {activeComponent === 'CombinedFundDashboard' && (
-          <CombinedFundDashboard
-            fundData={sortedFundData}
-            portfolioSettings={portfolioSettings}
-            onSettingsChange={updatePortfolioSettings}
-          />
         )}
       </Container>
     </>

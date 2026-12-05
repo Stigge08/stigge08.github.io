@@ -6,6 +6,7 @@ import type {
 
 export interface FundOverviewCalculation {
   fundName: string;
+  hasTransactions: boolean;
   remainingUnits: number;
   totalInvested: number;
   realizedGain: number;
@@ -84,12 +85,26 @@ export const processTransactions = (fundData: interFaceFundData[]) => {
         fund.totalCost = 0;
         fund.holdingEndDate = transaction.date;
       }
+    } else if (transaction.type === 'holding') {
+      fund.quantity = transaction.quantity;
     }
 
     lastUnitPriceMap[name] = transaction.unitPrice;
   });
 
   return { fundMap, lastUnitPriceMap };
+};
+
+export const calculateFundUnitsThroughDate = (
+  fundData: interFaceFundData[],
+  fundName: string,
+  date: string,
+) => {
+  const transactionsThroughDate = fundData.filter(
+    (transaction) => transaction.fundName === fundName && transaction.date <= date,
+  );
+  const { fundMap } = processTransactions(transactionsThroughDate);
+  return fundMap[fundName]?.quantity ?? 0;
 };
 
 export const calculatePortfolioOverview = (
@@ -99,7 +114,18 @@ export const calculatePortfolioOverview = (
   const sortedData = sortTransactions(fundData);
   const { fundMap, lastUnitPriceMap } = processTransactions(sortedData);
 
-  const fundOverview = Object.entries(fundMap).map(([name, fund]) => {
+  const fundNames = new Set([
+    ...Object.keys(portfolioSettings.funds),
+    ...Object.keys(fundMap),
+  ]);
+  const fundOverview = Array.from(fundNames, (name) => {
+    const trackedFund = fundMap[name];
+    const fund = trackedFund ?? {
+      quantity: 0,
+      totalCost: 0,
+      originalCost: 0,
+      realizedGain: 0,
+    };
     const currentHoldingValue = fund.quantity * (lastUnitPriceMap[name] || 0);
     const unrealizedGain = currentHoldingValue - fund.totalCost;
     const totalGain = fund.realizedGain + unrealizedGain;
@@ -126,6 +152,7 @@ export const calculatePortfolioOverview = (
 
     return {
       fundName: name,
+      hasTransactions: Boolean(trackedFund),
       remainingUnits: fund.quantity,
       totalInvested: fund.totalCost,
       realizedGain: fund.realizedGain,
@@ -149,7 +176,9 @@ export const calculatePortfolioOverview = (
   );
   const totalUnrealizedGain = fundOverview.reduce((sum, fund) => sum + fund.unrealizedGain, 0);
   const totalOriginalCost = fundOverview.reduce(
-    (sum, fund) => sum + (fundMap[fund.fundName].originalCost || fund.totalInvested),
+    (sum, fund) =>
+      sum +
+      (fundMap[fund.fundName]?.originalCost || fundMap[fund.fundName]?.totalCost || 0),
     0,
   );
   const totalGain = totalRealized + totalUnrealizedGain;
@@ -224,6 +253,9 @@ export const calculatePortfolioHistory = (
           }
         }
         fundActions[`${name}_hasSell`] = true;
+      } else if (transaction.type === 'holding') {
+        fund.quantity = transaction.quantity;
+        if (fund.quantity > 0) closedFunds.delete(name);
       }
 
       lastUnitPriceMap[name] = transaction.unitPrice;

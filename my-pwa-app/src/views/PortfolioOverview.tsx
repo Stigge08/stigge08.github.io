@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Table } from 'react-bootstrap';
+import { Button, Dropdown, Form, Modal, Table } from 'react-bootstrap';
+import { FiFilter, FiPlus } from 'react-icons/fi';
+import AddFundTransactionModal from '../components/AddFundTransactionModal';
 import type { PortfolioOverviewProps } from '../types/interfaces';
 import { calculatePortfolioOverview } from '../calculations/portfolioCalculations';
 
@@ -7,11 +9,50 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   fundData,
   portfolioSettings,
   onSettingsChange,
+  onTransactionAdd,
 }) => {
   const [taxRateInput, setTaxRateInput] = useState(portfolioSettings.defaultTaxRate);
   const [sourceCurrency, setSourceCurrency] = useState('SEK');
   const [targetCurrency, setTargetCurrency] = useState('SEK');
   const [exchangeRate, setExchangeRate] = useState(1);
+  const [showAddFundModal, setShowAddFundModal] = useState(false);
+  const [showAddTransactionModal, setShowAddTransactionModal] = useState(false);
+  const [preferredTransactionFundName, setPreferredTransactionFundName] = useState<
+    string | undefined
+  >();
+  const [newFundName, setNewFundName] = useState('');
+  const [newFundCost, setNewFundCost] = useState('0');
+  const [newFundTaxRate, setNewFundTaxRate] = useState(
+    (portfolioSettings.defaultTaxRate * 100).toFixed(2),
+  );
+  const [addFundError, setAddFundError] = useState('');
+  const availableFundNames = React.useMemo(
+    () => Object.keys(portfolioSettings.funds).sort((a, b) => a.localeCompare(b)),
+    [portfolioSettings.funds],
+  );
+  const previousFundNames = React.useRef(availableFundNames);
+  const [selectedFundNames, setSelectedFundNames] = useState(
+    () => new Set(availableFundNames),
+  );
+
+  useEffect(() => {
+    const previousNames = new Set(previousFundNames.current);
+    const currentNames = new Set(availableFundNames);
+    const addedFundNames = availableFundNames.filter((name) => !previousNames.has(name));
+
+    setSelectedFundNames((selectedNames) => {
+      const nextNames = new Set([...selectedNames].filter((name) => currentNames.has(name)));
+      addedFundNames.forEach((name) => nextNames.add(name));
+      if (
+        nextNames.size === selectedNames.size &&
+        [...nextNames].every((name) => selectedNames.has(name))
+      ) {
+        return selectedNames;
+      }
+      return nextNames;
+    });
+    previousFundNames.current = availableFundNames;
+  }, [availableFundNames]);
 
   useEffect(() => {
     const fetchExchangeRate = async () => {
@@ -49,11 +90,22 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     fetchExchangeRate();
   }, [sourceCurrency, targetCurrency]);
 
-  const portfolio = calculatePortfolioOverview(fundData, {
-    ...portfolioSettings,
-    defaultTaxRate: taxRateInput,
-  });
+  const visibleFundNames = availableFundNames.filter((name) => selectedFundNames.has(name));
+  const visibleFundNameSet = new Set(visibleFundNames);
+  const portfolio = calculatePortfolioOverview(
+    fundData.filter((transaction) => visibleFundNameSet.has(transaction.fundName)),
+    {
+      ...portfolioSettings,
+      defaultTaxRate: taxRateInput,
+      funds: Object.fromEntries(
+        visibleFundNames.map((name) => [name, portfolioSettings.funds[name]]),
+      ),
+    },
+  );
   const fundOverview = portfolio.fundOverview;
+  const selectedFundCount = visibleFundNames.length;
+  const allFundsSelected =
+    availableFundNames.length > 0 && selectedFundCount === availableFundNames.length;
 
   const totalInvested = portfolio.totalInvested;
   const totalRealized = portfolio.totalRealized;
@@ -146,6 +198,58 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     });
   };
 
+  const openAddFundModal = () => {
+    setNewFundName('');
+    setNewFundCost('0');
+    setNewFundTaxRate((portfolioSettings.defaultTaxRate * 100).toFixed(2));
+    setAddFundError('');
+    setShowAddFundModal(true);
+  };
+
+  const addFund = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const fundName = newFundName.trim();
+    const annualFundCostPercent = Number(newFundCost);
+    const taxRatePercent = Number(newFundTaxRate);
+
+    if (!fundName) {
+      setAddFundError('Enter a fund name.');
+      return;
+    }
+
+    if (
+      Object.keys(portfolioSettings.funds).some(
+        (existingName) => existingName.toLowerCase() === fundName.toLowerCase(),
+      )
+    ) {
+      setAddFundError('A fund with this name already exists.');
+      return;
+    }
+
+    if (!Number.isFinite(annualFundCostPercent) || annualFundCostPercent < 0) {
+      setAddFundError('Fund cost must be zero or greater.');
+      return;
+    }
+
+    if (!Number.isFinite(taxRatePercent) || taxRatePercent < 0 || taxRatePercent > 100) {
+      setAddFundError('Tax rate must be between 0 and 100%.');
+      return;
+    }
+
+    onSettingsChange({
+      ...portfolioSettings,
+      funds: {
+        ...portfolioSettings.funds,
+        [fundName]: {
+          annualFundCostPercent,
+          taxRate: taxRatePercent / 100,
+        },
+      },
+    });
+    setPreferredTransactionFundName(fundName);
+    setShowAddFundModal(false);
+  };
+
   const formatSignedValue = (value: number) => {
     const formatted = formatValue(Math.abs(value));
     return value >= 0 ? `+${formatted}` : `-${formatted}`;
@@ -174,7 +278,85 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
     sortConfig.key === key ? (sortConfig.direction === 'asc' ? ' ▲' : ' ▼') : '';
 
   return (
-    <div style={{ margin: '1.5rem 0' }}>
+    <>
+      <Modal
+        show={showAddFundModal}
+        onHide={() => setShowAddFundModal(false)}
+        onExited={() => {
+          if (preferredTransactionFundName) setShowAddTransactionModal(true);
+        }}
+        centered
+      >
+        <Form onSubmit={addFund}>
+          <Modal.Header closeButton>
+            <Modal.Title>Add a fund</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <Form.Group className="mb-3" controlId="new-fund-name">
+              <Form.Label>Fund name</Form.Label>
+              <Form.Control
+                autoFocus
+                required
+                value={newFundName}
+                onChange={(event) => setNewFundName(event.target.value)}
+                placeholder="e.g. Global Equity Fund"
+              />
+            </Form.Group>
+            <Form.Group className="mb-3" controlId="new-fund-cost">
+              <Form.Label>Annual fund cost (%)</Form.Label>
+              <Form.Control
+                required
+                type="number"
+                min="0"
+                step="0.01"
+                value={newFundCost}
+                onChange={(event) => setNewFundCost(event.target.value)}
+              />
+            </Form.Group>
+            <Form.Group controlId="new-fund-tax-rate">
+              <Form.Label>Tax rate (%)</Form.Label>
+              <Form.Control
+                required
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                value={newFundTaxRate}
+                onChange={(event) => setNewFundTaxRate(event.target.value)}
+              />
+            </Form.Group>
+            <p className="text-body-secondary small mt-3 mb-0">
+              The fund starts with no transactions. Add a transaction here or upload portfolio JSON.
+            </p>
+            {addFundError && (
+              <div className="text-danger mt-3" role="alert">
+                {addFundError}
+              </div>
+            )}
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="outline-secondary" onClick={() => setShowAddFundModal(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary">
+              Add fund
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
+      <AddFundTransactionModal
+        show={showAddTransactionModal}
+        fundNames={availableFundNames}
+        fundData={fundData}
+        initialFundName={preferredTransactionFundName}
+        onClose={() => {
+          setShowAddTransactionModal(false);
+          setPreferredTransactionFundName(undefined);
+        }}
+        onAdd={onTransactionAdd}
+      />
+
+      <div style={{ margin: '1.5rem 0' }}>
       <div
         style={{
           display: 'flex',
@@ -185,9 +367,27 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
           marginBottom: '1rem',
         }}
       >
-        <div>
-          <h3 style={{ marginBottom: '0.25rem' }}>Portfolio Overview</h3>
-          <span style={{ color: '#64748b' }}>Holdings, returns, costs and estimated taxes</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div>
+            <h3 style={{ marginBottom: '0.25rem' }}>Portfolio Overview</h3>
+            <span style={{ color: '#64748b' }}>Holdings, returns, costs and estimated taxes</span>
+          </div>
+          <Button type="button" onClick={openAddFundModal}>
+            <FiPlus aria-hidden="true" />
+            <span className="ms-1">Add fund</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline-primary"
+            disabled={availableFundNames.length === 0}
+            onClick={() => {
+              setPreferredTransactionFundName(undefined);
+              setShowAddTransactionModal(true);
+            }}
+          >
+            <FiPlus aria-hidden="true" />
+            <span className="ms-1">Add transaction</span>
+          </Button>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <label htmlFor="taxRateInput">
@@ -347,7 +547,66 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
           <thead style={{ background: '#f8fafc' }}>
             <tr>
               <th onClick={() => handleSort('fundName')} style={{ cursor: 'pointer' }}>
-                Fund{sortIndicator('fundName')}
+                <div className="d-flex align-items-center gap-1">
+                  <span>Fund{sortIndicator('fundName')}</span>
+                  <div onClick={(event) => event.stopPropagation()}>
+                    <Dropdown autoClose="outside">
+                      <Dropdown.Toggle
+                        variant="link"
+                        className="p-0 text-secondary text-decoration-none"
+                        id="portfolio-fund-filter"
+                        disabled={availableFundNames.length === 0}
+                        aria-label={`Filter funds to show (${selectedFundCount} of ${availableFundNames.length} selected)`}
+                        title="Filter funds to show"
+                      >
+                        <FiFilter aria-hidden="true" />
+                        <span className="badge text-bg-secondary ms-1">
+                          {selectedFundCount}/{availableFundNames.length}
+                        </span>
+                      </Dropdown.Toggle>
+                      <Dropdown.Menu style={{ minWidth: '16rem' }}>
+                        <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+                          <strong>Show funds</strong>
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="p-0"
+                            onClick={() =>
+                              setSelectedFundNames(
+                                allFundsSelected ? new Set() : new Set(availableFundNames),
+                              )
+                            }
+                          >
+                            {allFundsSelected ? 'Clear all' : 'Select all'}
+                          </Button>
+                        </div>
+                        <div
+                          className="px-3 py-2"
+                          style={{ maxHeight: 'min(50vh, 20rem)', overflowY: 'auto' }}
+                        >
+                          {availableFundNames.map((fundName, index) => (
+                            <Form.Check
+                              key={fundName}
+                              id={`portfolio-fund-filter-${index}`}
+                              type="checkbox"
+                              label={fundName}
+                              checked={selectedFundNames.has(fundName)}
+                              onChange={() =>
+                                setSelectedFundNames((selectedNames) => {
+                                  const nextNames = new Set(selectedNames);
+                                  if (nextNames.has(fundName)) nextNames.delete(fundName);
+                                  else nextNames.add(fundName);
+                                  return nextNames;
+                                })
+                              }
+                            />
+                          ))}
+                        </div>
+                      </Dropdown.Menu>
+                    </Dropdown>
+                  </div>
+                </div>
               </th>
               <th>Holding</th>
               <th onClick={() => handleSort('totalInvested')} style={{ cursor: 'pointer' }}>
@@ -366,6 +625,13 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
             </tr>
           </thead>
           <tbody>
+            {sortedFundOverview.length === 0 && (
+              <tr>
+                <td colSpan={7} className="text-center text-body-secondary py-4">
+                  Select one or more funds to show.
+                </td>
+              </tr>
+            )}
             {sortedFundOverview.map((fund) => (
               <tr key={fund.fundName}>
                 <td>
@@ -379,7 +645,7 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
                         marginTop: '0.15rem',
                       }}
                     >
-                      Fully sold
+                      {fund.hasTransactions ? 'Fully sold' : 'No transactions yet'}
                     </span>
                   )}
                 </td>
@@ -463,6 +729,11 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
       </div>
 
       <div className="portfolio-mobile-funds">
+        {sortedFundOverview.length === 0 && (
+          <div className="portfolio-mobile-fund text-body-secondary">
+            Select one or more funds to show.
+          </div>
+        )}
         {sortedFundOverview.map((fund) => (
           <div className="portfolio-mobile-fund" key={fund.fundName}>
             <div
@@ -476,7 +747,9 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
               <div>
                 <strong>{fund.fundName}</strong>
                 {fund.remainingUnits === 0 && (
-                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>Fully sold</div>
+                  <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
+                    {fund.hasTransactions ? 'Fully sold' : 'No transactions yet'}
+                  </div>
                 )}
               </div>
               <strong style={{ color: gainColor(fund.netResult) }}>
@@ -587,6 +860,7 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
