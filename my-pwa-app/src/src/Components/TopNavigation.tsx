@@ -1,61 +1,92 @@
 import React, { useState } from 'react';
 import { Container, Navbar, Nav } from 'react-bootstrap';
-import type { TopNavigationProps } from './Interfaces/interfaces';
+import {
+  FiBriefcase,
+  FiDollarSign,
+  FiGrid,
+  FiMenu,
+  FiTrendingUp,
+  FiUpload,
+  FiX,
+} from 'react-icons/fi';
+import type { ComponentKey, TopNavigationProps } from './Interfaces/interfaces';
 
-const TopNavigation: React.FC<TopNavigationProps> = ({ onSelectComponent, onUploadData }) => {
+const navigationItems: {
+  key: ComponentKey;
+  label: string;
+  icon: React.ReactNode;
+}[] = [
+  { key: 'CombinedFundDashboard', label: 'Dashboard', icon: <FiGrid /> },
+  { key: 'PortfolioOverview', label: 'Portfolio', icon: <FiBriefcase /> },
+  { key: 'PortfolioPerformance', label: 'Performance', icon: <FiTrendingUp /> },
+  { key: 'LoanCalculation', label: 'Loan calculator', icon: <FiDollarSign /> },
+];
+
+const TopNavigation: React.FC<TopNavigationProps> = ({
+  activeComponent,
+  onSelectComponent,
+  onUploadData,
+}) => {
   const [expanded, setExpanded] = useState(false);
 
-  const selectView = (view: Parameters<TopNavigationProps['onSelectComponent']>[0]) => {
+  const selectView = (view: ComponentKey) => {
     onSelectComponent(view);
     setExpanded(false);
   };
+
   return (
     <Navbar
       className="app-navbar"
-      bg="dark"
-      variant="dark"
       fixed="top"
-      expand="lg"
+      expand="xl"
       expanded={expanded}
       onToggle={(nextExpanded) => setExpanded(nextExpanded)}
-      style={{ minHeight: '56px' }}
     >
-      <Container fluid style={{ maxWidth: '1600px' }}>
-        <Navbar.Brand href="#" style={{ fontWeight: 700, letterSpacing: '0.02em' }}>
-          Stigge08
+      <Container fluid className="app-navbar-container">
+        <Navbar.Brand as="div" className="app-navbar-brand">
+          <span className="app-navbar-brand-mark" aria-hidden="true">
+            S
+          </span>
+          <span>Stigge08</span>
         </Navbar.Brand>
 
-        <Navbar.Toggle aria-controls="primary-navigation" />
-        <Navbar.Collapse id="primary-navigation">
-          <Nav className="me-auto" style={{ gap: '0.3rem' }}>
-            <Nav.Link onClick={() => selectView('CombinedFundDashboard')}>
-              Combined Dashboard
-            </Nav.Link>
-            <Nav.Link onClick={() => selectView('PortfolioOverview')}>Portfolio Overview</Nav.Link>
-            <Nav.Link onClick={() => selectView('PortfolioPerformance')}>
-              Portfolio Performance
-            </Nav.Link>
-            <Nav.Link onClick={() => selectView('LoanCalculation')}>LoanCalculation</Nav.Link>
-          </Nav>
-        </Navbar.Collapse>
-        <button
-          type="button"
-          onClick={() => {
-            onUploadData();
-            setExpanded(false);
-          }}
-          style={{
-            marginLeft: '0.75rem',
-            border: '1px solid rgba(255, 255, 255, 0.55)',
-            borderRadius: '6px',
-            background: 'transparent',
-            color: '#ffffff',
-            padding: '0.42rem 0.65rem',
-            whiteSpace: 'nowrap',
-          }}
+        <Navbar.Toggle
+          aria-controls="primary-navigation"
+          aria-expanded={expanded}
+          aria-label="Toggle navigation"
         >
-          Upload New Data
-        </button>
+          {expanded ? <FiX aria-hidden="true" /> : <FiMenu aria-hidden="true" />}
+        </Navbar.Toggle>
+        <Navbar.Collapse id="primary-navigation" className="app-navbar-collapse">
+          <Nav className="app-nav-links" aria-label="Main navigation">
+            {navigationItems.map(({ key, label, icon }) => (
+              <Nav.Link
+                as="button"
+                type="button"
+                key={key}
+                active={activeComponent === key}
+                aria-current={activeComponent === key ? 'page' : undefined}
+                onClick={() => selectView(key)}
+              >
+                <span className="app-nav-icon" aria-hidden="true">
+                  {icon}
+                </span>
+                {label}
+              </Nav.Link>
+            ))}
+          </Nav>
+          <button
+            type="button"
+            className="app-upload-button"
+            onClick={() => {
+              onUploadData();
+              setExpanded(false);
+            }}
+          >
+            <FiUpload aria-hidden="true" />
+            <span>Upload data</span>
+          </button>
+        </Navbar.Collapse>
       </Container>
     </Navbar>
   );

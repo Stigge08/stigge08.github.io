@@ -8,6 +8,7 @@ export type ComponentKey =
 
 // ComponentProps
 export interface TopNavigationProps {
+  activeComponent: ComponentKey;
   onSelectComponent: (component: ComponentKey) => void;
   onUploadData: () => void;
 }
