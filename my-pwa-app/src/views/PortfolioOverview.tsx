@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table } from 'react-bootstrap';
-import type { PortfolioOverviewProps } from '../Components/Interfaces/interfaces';
-import { calculatePortfolioOverview } from '../Calculations/portfolioCalculations';
+import type { PortfolioOverviewProps } from '../types/interfaces';
+import { calculatePortfolioOverview } from '../calculations/portfolioCalculations';
 
 export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   fundData,

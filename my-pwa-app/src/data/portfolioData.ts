@@ -5,7 +5,7 @@ import type {
   PortfolioData,
   PortfolioSettings,
   PortfolioTransaction,
-} from '../Interfaces/interfaces';
+} from '../types/interfaces';
 
 export const LAST_EXPORTED_PORTFOLIO_DATA_KEY = 'portfolioDataLastExported';
 

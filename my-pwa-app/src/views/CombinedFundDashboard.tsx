@@ -1,7 +1,7 @@
 import React from 'react';
 import { PortfolioOverview } from './PortfolioOverview';
 import PortfolioPerformance from './PortfolioPerformance';
-import type { interFaceFundData, PortfolioSettings } from '../Components/Interfaces/interfaces';
+import type { interFaceFundData, PortfolioSettings } from '../types/interfaces';
 
 interface CombinedFundDashboardProps {
   fundData: interFaceFundData[];

@@ -10,7 +10,7 @@ import {
   FiUpload,
   FiX,
 } from 'react-icons/fi';
-import type { ComponentKey, TopNavigationProps } from './Interfaces/interfaces';
+import type { ComponentKey, TopNavigationProps } from '../types/interfaces';
 
 const navigationItems: {
   key: ComponentKey;

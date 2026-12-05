@@ -2,7 +2,7 @@ import type {
   FundTracking,
   interFaceFundData,
   PortfolioSettings,
-} from '../Components/Interfaces/interfaces';
+} from '../types/interfaces';
 
 export interface FundOverviewCalculation {
   fundName: string;

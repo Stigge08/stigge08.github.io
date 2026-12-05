@@ -15,8 +15,8 @@ import {
   getLoanPeriodForCalendarMonth,
   getRemainingExtraPaymentAllowance,
   toMonthInputValue,
-} from '../Calculations/loanCalculations';
-import type { LoanCalculationProps } from '../Components/Interfaces/interfaces';
+} from '../calculations/loanCalculations';
+import type { LoanCalculationProps } from '../types/interfaces';
 
 type ScheduleView = 'monthly' | 'yearly';
 

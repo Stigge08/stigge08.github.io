@@ -6,18 +6,18 @@ import type {
   LoadedPortfolioData,
   MainContentProps,
   PortfolioSettings,
-} from '../Components/Interfaces/interfaces';
-import { PortfolioOverview } from '../Views/PortfolioOverview';
-import { DemoPortfolioData } from '../Components/Data/FundData';
+} from '../types/interfaces';
+import { PortfolioOverview } from '../views/PortfolioOverview';
+import { DemoPortfolioData } from '../data/demoPortfolio';
 import {
   LAST_EXPORTED_PORTFOLIO_DATA_KEY,
   parsePortfolioData,
   serializePortfolioData,
-} from '../Components/Data/portfolioData';
-import LoanCalculation from '../Views/LoanCalculation';
-import PortfolioPerformance from '../Views/PortfolioPerformance';
-import CombinedFundDashboard from '../Views/CombinedFundDashboard';
-import JsonExampleModal from '../Components/Data/JSONexample';
+} from '../data/portfolioData';
+import LoanCalculation from '../views/LoanCalculation';
+import PortfolioPerformance from '../views/PortfolioPerformance';
+import CombinedFundDashboard from '../views/CombinedFundDashboard';
+import JsonExampleModal from '../components/JsonExampleModal';
 import { FaInfoCircle } from 'react-icons/fa';
 
 const MainContent: React.FC<MainContentProps> = ({
