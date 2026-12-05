@@ -11,12 +11,8 @@ lerna-debug.log*
 node_modules/
 dist/
 dist-ssr/
+.vite/
 *.local
-
-# Package lockfiles
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
 
 # Editor directories and files
 .vscode/

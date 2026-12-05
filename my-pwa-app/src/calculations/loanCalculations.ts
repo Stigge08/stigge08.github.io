@@ -1,7 +1,7 @@
 import type {
   LoanData,
   LoanExtraPayment,
-} from '../Components/Interfaces/interfaces';
+} from '../types/interfaces';
 
 export interface LoanScheduleRow {
   month: number;

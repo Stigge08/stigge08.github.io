@@ -9,11 +9,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import type { interFaceFundData, PortfolioSettings } from '../Components/Interfaces/interfaces';
+import type { interFaceFundData, PortfolioSettings } from '../types/interfaces';
 import {
   calculatePortfolioHistory,
   calculatePortfolioOverview,
-} from '../Calculations/portfolioCalculations';
+} from '../calculations/portfolioCalculations';
 
 interface PortfolioPerformanceProps {
   fundData: interFaceFundData[];

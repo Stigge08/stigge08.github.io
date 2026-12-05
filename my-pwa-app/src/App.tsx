@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import MainContent from './src/Wrappers/MainContent';
-import TopNavigation from './src/Layout/TopNavigation';
-import type { ComponentKey } from './src/Components/Interfaces/interfaces';
-import { LAST_EXPORTED_PORTFOLIO_DATA_KEY } from './src/Components/Data/portfolioData';
+import MainContent from './app/MainContent';
+import TopNavigation from './layout/TopNavigation';
+import type { ComponentKey } from './types/interfaces';
+import { LAST_EXPORTED_PORTFOLIO_DATA_KEY } from './data/portfolioData';
 
 function App() {
   const [activeComponent, setActiveComponent] = useState<ComponentKey>('CombinedFundDashboard');

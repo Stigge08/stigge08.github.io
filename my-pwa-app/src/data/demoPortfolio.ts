@@ -2,7 +2,7 @@ import type {
   interFaceFundData,
   PortfolioData,
   PortfolioTransaction,
-} from '../Interfaces/interfaces';
+} from '../types/interfaces';
 import { toPortfolioTransaction } from './portfolioData';
 
 export const FundData: interFaceFundData[] = [
