@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { Container } from 'react-bootstrap';
 import type {
-  interFaceFundData,
+  LoanExtraPayment,
+  LoadedPortfolioData,
   MainContentProps,
-  PortfolioData,
   PortfolioSettings,
 } from '../Components/Interfaces/interfaces';
 import { PortfolioOverview } from '../Components/PortfolioOverview';
 import { DemoPortfolioData } from '../Components/Data/FundData';
+import { parsePortfolioData, serializePortfolioData } from '../Components/Data/portfolioData';
 import LoanCalculation from '../Components/LoanCalculation';
 import PortfolioPerformance from '../Components/PortfolioPerformance';
 import CombinedFundDashboard from '../Components/CombinedFundDashboard';
@@ -20,24 +21,23 @@ const MainContent: React.FC<MainContentProps> = ({
   showFundDataPrompt,
   onCloseFundDataPrompt,
 }) => {
-  const [fundData, setFundData] = useState<interFaceFundData[]>(DemoPortfolioData.transactions);
-  const [portfolioSettings, setPortfolioSettings] = useState<PortfolioSettings>(
-    DemoPortfolioData.settings,
+  const [portfolioState, setPortfolioState] = useState<LoadedPortfolioData>(() =>
+    parsePortfolioData(DemoPortfolioData, DemoPortfolioData.loan),
   );
   const [uploadError, setUploadError] = useState('');
   const [showJsonExample, setShowJsonExample] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { loan: loanData, settings: portfolioSettings, transactions: fundData } = portfolioState;
 
   useEffect(() => {
     const savedData = localStorage.getItem('portfolioData');
     if (!savedData) return;
 
     try {
-      const portfolioData = JSON.parse(savedData) as PortfolioData;
-      if (portfolioData?.settings?.funds && Array.isArray(portfolioData.transactions)) {
-        setFundData(portfolioData.transactions);
-        setPortfolioSettings(portfolioData.settings);
-      }
+      const loadedData = parsePortfolioData(JSON.parse(savedData), DemoPortfolioData.loan);
+      setPortfolioState(loadedData);
+      localStorage.setItem('portfolioData', JSON.stringify(serializePortfolioData(loadedData)));
     } catch {
       localStorage.removeItem('portfolioData');
     }
@@ -53,36 +53,12 @@ const MainContent: React.FC<MainContentProps> = ({
         const result = loadEvent.target?.result;
         if (typeof result !== 'string') throw new Error('Could not read file');
 
-        const uploadedData = JSON.parse(result) as PortfolioData;
-        if (!uploadedData?.settings?.funds || !Array.isArray(uploadedData.transactions)) {
-          throw new Error('JSON must contain settings and transactions');
-        }
-
-        const validFundNames = Object.keys(uploadedData.settings.funds);
-        if (typeof uploadedData.settings.defaultTaxRate !== 'number') {
-          throw new Error('settings.defaultTaxRate must be a number');
-        }
-
-        const isValid = uploadedData.transactions.every(
-          (item) =>
-            item &&
-            typeof item.date === 'string' &&
-            ['holding', 'buy', 'sell'].includes(item.type) &&
-            typeof item.quantity === 'number' &&
-            typeof item.unitPrice === 'number' &&
-            validFundNames.includes(item.fundName),
+        const uploadedData = parsePortfolioData(
+          JSON.parse(result),
+          DemoPortfolioData.loan,
         );
-
-        const settingsValid = Object.values(uploadedData.settings.funds).every(
-          (fund) =>
-            typeof fund.annualFundCostPercent === 'number' && typeof fund.taxRate === 'number',
-        );
-        if (!isValid) throw new Error('Transactions contain invalid fields or unknown funds');
-        if (!settingsValid) throw new Error('Each fund requires annualFundCostPercent and taxRate');
-
-        setFundData(uploadedData.transactions);
-        setPortfolioSettings(uploadedData.settings);
-        localStorage.setItem('portfolioData', JSON.stringify(uploadedData));
+        setPortfolioState(uploadedData);
+        localStorage.setItem('portfolioData', JSON.stringify(serializePortfolioData(uploadedData)));
         setUploadError('');
         onCloseFundDataPrompt();
       } catch (error) {
@@ -93,12 +69,20 @@ const MainContent: React.FC<MainContentProps> = ({
     event.target.value = '';
   };
 
+  const savePortfolioState = (nextState: LoadedPortfolioData) => {
+    setPortfolioState(nextState);
+    localStorage.setItem('portfolioData', JSON.stringify(serializePortfolioData(nextState)));
+  };
+
   const updatePortfolioSettings = (nextSettings: PortfolioSettings) => {
-    setPortfolioSettings(nextSettings);
-    localStorage.setItem(
-      'portfolioData',
-      JSON.stringify({ settings: nextSettings, transactions: fundData } satisfies PortfolioData),
-    );
+    savePortfolioState({ ...portfolioState, settings: nextSettings });
+  };
+
+  const updateExtraPayments = (extraPayments: LoanExtraPayment[]) => {
+    savePortfolioState({
+      ...portfolioState,
+      loan: { ...loanData, extraPayments },
+    });
   };
 
   const sortedFundData = [...fundData].sort(
@@ -131,9 +115,7 @@ const MainContent: React.FC<MainContentProps> = ({
             variant="outline-secondary"
             onClick={() => {
               setUploadError('');
-              setFundData(DemoPortfolioData.transactions);
-              setPortfolioSettings(DemoPortfolioData.settings);
-              localStorage.setItem('portfolioData', JSON.stringify(DemoPortfolioData));
+              savePortfolioState(parsePortfolioData(DemoPortfolioData, DemoPortfolioData.loan));
               onCloseFundDataPrompt();
             }}
           >
@@ -163,11 +145,14 @@ const MainContent: React.FC<MainContentProps> = ({
         className="app-main-content"
         style={{ paddingTop: '74px', paddingBottom: '30px', maxWidth: '1600px' }}
       >
-        {activeComponent === 'LoanCalculation' && <LoanCalculation />}
+        {activeComponent === 'LoanCalculation' && (
+          <LoanCalculation loanData={loanData} onExtraPaymentsChange={updateExtraPayments} />
+        )}
 
         {activeComponent === 'PortfolioOverview' && (
           <PortfolioOverview
             fundData={sortedFundData}
+            loanData={loanData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
           />
@@ -178,6 +163,7 @@ const MainContent: React.FC<MainContentProps> = ({
         {activeComponent === 'CombinedFundDashboard' && (
           <CombinedFundDashboard
             fundData={sortedFundData}
+            loanData={loanData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
           />

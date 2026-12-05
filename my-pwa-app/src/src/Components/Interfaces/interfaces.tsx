@@ -30,16 +30,53 @@ export interface PortfolioSettings {
   funds: Record<string, FundSetting>;
 }
 
+export interface LoanExtraPayment {
+  year: number;
+  month: number;
+  amount: number;
+}
+
+export interface LoanData {
+  name: string;
+  amount: number;
+  interestRate: number;
+  termInYears: number;
+  monthlyPayment: number;
+  extraPayments: LoanExtraPayment[];
+}
+
+export type PortfolioTransaction = Omit<interFaceFundData, 'fundName'>;
+
+export interface PortfolioFund {
+  name: string;
+  annualFundCostPercent: number;
+  taxRate: number;
+  transactions: PortfolioTransaction[];
+}
+
 export interface PortfolioData {
+  loan: LoanData;
+  funds: PortfolioFund[];
+}
+
+export interface LoadedPortfolioData {
+  loan: LoanData;
   settings: PortfolioSettings;
   transactions: interFaceFundData[];
 }
 
 export interface PortfolioOverviewProps {
   fundData: interFaceFundData[];
+  loanData: LoanData;
   portfolioSettings: PortfolioSettings;
   onSettingsChange: (settings: PortfolioSettings) => void;
 }
+
+export interface LoanCalculationProps {
+  loanData: LoanData;
+  onExtraPaymentsChange: (payments: LoanExtraPayment[]) => void;
+}
+
 export interface EditableFundTableProps {
   fundNames: string[];
   fundData: interFaceFundData[];
