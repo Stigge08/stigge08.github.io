@@ -1,36 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from 'react-bootstrap/Button';
 import Table from 'react-bootstrap/Table';
-import { FiCalendar, FiCreditCard, FiPercent, FiRepeat, FiTrash2 } from 'react-icons/fi';
-import type {
-  LoanCalculationProps,
-  LoanExtraPayment,
-} from './Interfaces/interfaces';
+import {
+  FiCalendar,
+  FiCreditCard,
+  FiPercent,
+  FiRepeat,
+  FiTrash2,
+} from 'react-icons/fi';
+import {
+  calculateLoanSchedule,
+  getCalendarPeriod,
+  getCalendarYearForExtraPayment,
+  getLoanPeriodForCalendarMonth,
+  getRemainingExtraPaymentAllowance,
+  toMonthInputValue,
+} from '../Calculations/loanCalculations';
+import type { LoanCalculationProps } from '../Components/Interfaces/interfaces';
 
 type ScheduleView = 'monthly' | 'yearly';
-
-interface ScheduleRow {
-  month: number;
-  loanYear: number;
-  loanMonth: number;
-  calendarYear: number;
-  calendarMonth: number;
-  sondertilgungAvailable: boolean;
-  payment: number;
-  interest: number;
-  principal: number;
-  extra: number;
-  balance: number;
-}
-
-interface YearlyScheduleRow {
-  year: number;
-  payment: number;
-  interest: number;
-  principal: number;
-  extra: number;
-  balance: number;
-}
 
 const currencyFormatter = new Intl.NumberFormat('sv-SE', {
   style: 'currency',
@@ -52,142 +40,26 @@ const amountFormatter = new Intl.NumberFormat('sv-SE', {
   maximumFractionDigits: 2,
 });
 
-function getCalendarPeriod(startDate: string, paymentNumber: number) {
-  const [startYear, startMonth] = startDate.split('-').map(Number);
-  const monthIndex = startYear * 12 + startMonth - 1 + paymentNumber - 1;
-
-  return {
-    year: Math.floor(monthIndex / 12),
-    month: (monthIndex % 12) + 1,
-  };
-}
-
-function getCalendarYearForExtraPayment(startDate: string, payment: LoanExtraPayment) {
-  const paymentNumber = (payment.year - 1) * 12 + payment.month;
-  return getCalendarPeriod(startDate, paymentNumber).year;
-}
-
-function generateSchedule(
-  initialLoan: number,
-  interestRate: number,
-  monthlyPayment: number,
-  months: number,
-  startDate: string,
-  extraPayments: LoanExtraPayment[],
-): ScheduleRow[] {
-  const schedule: ScheduleRow[] = [];
-  let balance = initialLoan;
-  const monthlyRate = interestRate / 100 / 12;
-  const maxExtraPerYear = initialLoan * 0.05;
-  let extraPaidThisYear = 0;
-  let currentYear = 1;
-
-  for (let i = 1; i <= months; i++) {
-    const interest = balance * monthlyRate;
-    const principal = monthlyPayment - interest;
-    const loanYear = Math.ceil(i / 12);
-    const loanMonth = ((i - 1) % 12) + 1;
-    const { year: calendarYear, month: calendarMonth } = getCalendarPeriod(startDate, i);
-
-    if (currentYear !== loanYear) {
-      extraPaidThisYear = 0;
-      currentYear = loanYear;
-    }
-
-    const extrasThisMonth = extraPayments.filter(
-      (payment) => payment.year === currentYear && payment.month === loanMonth,
-    );
-
-    let extraAmount = extrasThisMonth.reduce((sum, payment) => sum + payment.amount, 0);
-    if (currentYear === 1) {
-      extraAmount = 0;
-    } else if (extraPaidThisYear + extraAmount > maxExtraPerYear) {
-      const allowed = Math.max(maxExtraPerYear - extraPaidThisYear, 0);
-      if (allowed < extraAmount) {
-        console.warn(
-          `Extra amortering för år ${currentYear} begränsad till ${allowed.toFixed(2)} € (max 5% av lånebeloppet).`,
-        );
-      }
-      extraAmount = allowed;
-    }
-    extraPaidThisYear += extraAmount;
-
-    balance = Math.max(balance - principal - extraAmount, 0);
-
-    schedule.push({
-      month: i,
-      loanYear,
-      loanMonth,
-      calendarYear,
-      calendarMonth,
-      sondertilgungAvailable: loanYear > 1 && loanMonth === 1,
-      payment: monthlyPayment,
-      interest,
-      principal,
-      extra: extraAmount,
-      balance,
-    });
-  }
-  return schedule;
-}
-
 function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationProps) {
   const [view, setView] = useState<ScheduleView>('monthly');
-  const [yearlyExtra, setYearlyExtra] = useState({
-    year: Math.min(2, loanData.termInYears),
-    amount: 0,
-  });
+  const firstEligibleMonth = toMonthInputValue(getCalendarPeriod(loanData.startDate, 13));
+  const lastScheduleMonth = toMonthInputValue(
+    getCalendarPeriod(loanData.startDate, loanData.termInYears * 12),
+  );
+  const [sondertilgungMonth, setSondertilgungMonth] = useState(firstEligibleMonth);
+  const [sondertilgungAmount, setSondertilgungAmount] = useState('');
   const { extraPayments } = loanData;
 
-  const schedule = generateSchedule(
-    loanData.amount,
-    loanData.interestRate,
-    loanData.monthlyPayment,
-    loanData.termInYears * 12,
-    loanData.startDate,
-    extraPayments,
-  );
+  useEffect(() => {
+    setSondertilgungMonth(firstEligibleMonth);
+  }, [firstEligibleMonth, lastScheduleMonth]);
 
-  const monthsByCalendarYear = new Map<number, ScheduleRow[]>();
-  for (const row of schedule) {
-    const yearRows = monthsByCalendarYear.get(row.calendarYear) ?? [];
-    yearRows.push(row);
-    monthsByCalendarYear.set(row.calendarYear, yearRows);
-  }
-
-  const yearlySchedule: YearlyScheduleRow[] = Array.from(
-    monthsByCalendarYear,
-    ([year, months]) => ({
-      year,
-      payment: months.reduce((sum, month) => sum + month.payment, 0),
-      interest: months.reduce((sum, month) => sum + month.interest, 0),
-      principal: months.reduce((sum, month) => sum + month.principal, 0),
-      extra: months.reduce((sum, month) => sum + month.extra, 0),
-      balance: months[months.length - 1].balance,
-    }),
-  );
-
-  const totalMonthly = schedule.reduce(
-    (total, row) => ({
-      payment: total.payment + row.payment,
-      interest: total.interest + row.interest,
-      principal: total.principal + row.principal,
-      extra: total.extra + row.extra,
-      balance: row.balance,
-    }),
-    { payment: 0, interest: 0, principal: 0, extra: 0, balance: 0 },
-  );
-
-  const totalYearly = yearlySchedule.reduce(
-    (total, row) => ({
-      payment: total.payment + row.payment,
-      interest: total.interest + row.interest,
-      principal: total.principal + row.principal,
-      extra: total.extra + row.extra,
-      balance: row.balance,
-    }),
-    { payment: 0, interest: 0, principal: 0, extra: 0, balance: 0 },
-  );
+  const {
+    monthly: schedule,
+    yearly: yearlySchedule,
+    monthlyTotals: totalMonthly,
+    yearlyTotals: totalYearly,
+  } = calculateLoanSchedule(loanData);
 
   const totals = view === 'monthly' ? totalMonthly : totalYearly;
   const displayedRows = view === 'monthly' ? schedule : yearlySchedule;
@@ -255,75 +127,89 @@ function LoanCalculation({ loanData, onExtraPaymentsChange }: LoanCalculationPro
       <section className="loan-extra-panel" aria-labelledby="loan-extra-title">
         <div className="loan-section-heading">
           <div>
-            <h2 id="loan-extra-title">Planera extra amortering</h2>
-            <p>Fördela ett extra belopp jämnt över årets betalningstillfällen.</p>
+            <h2 id="loan-extra-title">Planera Sondertilgung</h2>
+            <p>Lägg till en extra engångsbetalning i en vald månad.</p>
           </div>
           <span className="loan-limit-badge">Max 5% av lånebeloppet per år</span>
         </div>
 
         <div className="loan-extra-form">
           <div className="loan-field">
-            <label htmlFor="extra-payment-year">År</label>
+            <label htmlFor="extra-payment-month">Månad</label>
             <input
-              id="extra-payment-year"
+              id="extra-payment-month"
               className="form-control"
-              type="number"
-              min="1"
-              max={loanData.termInYears}
-              value={yearlyExtra.year}
-              onChange={(event) =>
-                setYearlyExtra({ ...yearlyExtra, year: Number.parseInt(event.target.value, 10) })
-              }
+              type="month"
+              min={firstEligibleMonth}
+              max={lastScheduleMonth}
+              value={sondertilgungMonth}
+              onChange={(event) => setSondertilgungMonth(event.target.value)}
             />
           </div>
           <div className="loan-field">
-            <label htmlFor="extra-payment-amount">Extra belopp (€)</label>
+            <label htmlFor="extra-payment-amount">Belopp (€)</label>
             <input
               id="extra-payment-amount"
               className="form-control"
               type="number"
               min="0"
               step="100"
-              value={yearlyExtra.amount}
-              onChange={(event) =>
-                setYearlyExtra({ ...yearlyExtra, amount: Number.parseFloat(event.target.value) })
-              }
+              value={sondertilgungAmount}
+              onChange={(event) => setSondertilgungAmount(event.target.value)}
             />
           </div>
-          <Button
-            variant="primary"
-            className="loan-add-button"
-            onClick={() => {
-              if (yearlyExtra.year === 1) {
-                alert('Extra amortering kan inte göras under det första året.');
-                return;
-              }
-              if (yearlyExtra.year < 1 || yearlyExtra.year > loanData.termInYears) {
-                alert(`Välj ett år mellan 1 och ${loanData.termInYears}.`);
-                return;
-              }
-              const maxYearlyExtra = loanData.amount * 0.05;
-              let yearlyAmount = yearlyExtra.amount;
-              if (yearlyAmount > maxYearlyExtra) {
-                alert(
-                  `Extra amortering för år ${yearlyExtra.year} har justerats till ${maxYearlyExtra.toFixed(2)} € (max 5% av lånebeloppet).`,
+          <div className="loan-extra-actions">
+            <Button
+              variant="primary"
+              className="loan-add-button"
+              disabled={loanData.termInYears < 2}
+              onClick={() => {
+                const loanPeriod = getLoanPeriodForCalendarMonth(
+                  loanData.startDate,
+                  sondertilgungMonth,
                 );
-                yearlyAmount = maxYearlyExtra;
-              }
-              const monthlyExtra = yearlyAmount / 12;
-              if (monthlyExtra <= 0) return alert('Beloppet måste vara större än 0');
-              const filtered = extraPayments.filter((payment) => payment.year !== yearlyExtra.year);
-              const newExtras = Array.from({ length: 12 }, (_, index) => ({
-                year: yearlyExtra.year,
-                month: index + 1,
-                amount: monthlyExtra,
-              }));
-              onExtraPaymentsChange([...filtered, ...newExtras]);
-            }}
-          >
-            <FiRepeat aria-hidden="true" />
-            Lägg till amortering
-          </Button>
+                if (
+                  !loanPeriod ||
+                  loanPeriod.year < 2 ||
+                  loanPeriod.year > loanData.termInYears
+                ) {
+                  alert('Välj en månad från det andra låneåret och framåt.');
+                  return;
+                }
+
+                const amount = Number.parseFloat(sondertilgungAmount);
+                if (!Number.isFinite(amount) || amount <= 0) {
+                  alert('Ange ett belopp större än 0.');
+                  return;
+                }
+
+                const remainingAllowance = getRemainingExtraPaymentAllowance(
+                  loanData.amount,
+                  extraPayments,
+                  loanPeriod.year,
+                );
+                if (amount > remainingAllowance) {
+                  alert(
+                    `Kvarvarande utrymme för Sondertilgung under låneår ${loanPeriod.year} är ${remainingAllowance.toFixed(2)} €.`,
+                  );
+                  return;
+                }
+
+                onExtraPaymentsChange([
+                  ...extraPayments,
+                  {
+                    year: loanPeriod.year,
+                    month: loanPeriod.month,
+                    amount,
+                  },
+                ]);
+                setSondertilgungAmount('');
+              }}
+            >
+              <FiRepeat aria-hidden="true" />
+              Lägg till Sondertilgung
+            </Button>
+          </div>
         </div>
       </section>
 

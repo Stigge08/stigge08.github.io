@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Table } from 'react-bootstrap';
-import type { PortfolioOverviewProps } from './Interfaces/interfaces';
+import type { PortfolioOverviewProps } from '../Components/Interfaces/interfaces';
 import { calculatePortfolioOverview } from '../Calculations/portfolioCalculations';
-import { serializePortfolioData } from './Data/portfolioData';
 
 export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   fundData,
-  loanData,
   portfolioSettings,
   onSettingsChange,
 }) => {
@@ -161,21 +159,6 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
 
   const gainColor = (value: number) => (value >= 0 ? '#16794b' : '#b42318');
 
-  const exportPortfolioData = () => {
-    const data = JSON.stringify(
-      serializePortfolioData({ loan: loanData, settings: portfolioSettings, transactions: fundData }),
-      null,
-      2,
-    );
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'portfolio-data.json';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   const summaryCards = [
     { label: 'Current Value', value: formatValue(totalCurrentHoldingValue), tone: 'neutral' },
     { label: 'Cost Basis', value: formatValue(totalInvested), tone: 'neutral' },
@@ -310,21 +293,6 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
               </label>
             </div>
           ))}
-          <button
-            type="button"
-            onClick={exportPortfolioData}
-            style={{
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              background: '#ffffff',
-              color: '#334155',
-              padding: '0.5rem 0.75rem',
-              justifySelf: 'start',
-              cursor: 'pointer',
-            }}
-          >
-            Export portfolio JSON
-          </button>
         </div>
       </details>
 

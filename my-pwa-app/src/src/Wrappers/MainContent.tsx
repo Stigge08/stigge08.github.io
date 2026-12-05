@@ -7,19 +7,24 @@ import type {
   MainContentProps,
   PortfolioSettings,
 } from '../Components/Interfaces/interfaces';
-import { PortfolioOverview } from '../Components/PortfolioOverview';
+import { PortfolioOverview } from '../Views/PortfolioOverview';
 import { DemoPortfolioData } from '../Components/Data/FundData';
-import { parsePortfolioData, serializePortfolioData } from '../Components/Data/portfolioData';
-import LoanCalculation from '../Components/LoanCalculation';
-import PortfolioPerformance from '../Components/PortfolioPerformance';
-import CombinedFundDashboard from '../Components/CombinedFundDashboard';
-import JsonExampleModal from '../Components/JSONexample';
+import {
+  LAST_EXPORTED_PORTFOLIO_DATA_KEY,
+  parsePortfolioData,
+  serializePortfolioData,
+} from '../Components/Data/portfolioData';
+import LoanCalculation from '../Views/LoanCalculation';
+import PortfolioPerformance from '../Views/PortfolioPerformance';
+import CombinedFundDashboard from '../Views/CombinedFundDashboard';
+import JsonExampleModal from '../Components/Data/JSONexample';
 import { FaInfoCircle } from 'react-icons/fa';
 
 const MainContent: React.FC<MainContentProps> = ({
   activeComponent,
   showFundDataPrompt,
   onCloseFundDataPrompt,
+  onJsonDirtyChange,
 }) => {
   const [portfolioState, setPortfolioState] = useState<LoadedPortfolioData>(() =>
     parsePortfolioData(DemoPortfolioData, DemoPortfolioData.loan),
@@ -32,16 +37,46 @@ const MainContent: React.FC<MainContentProps> = ({
 
   useEffect(() => {
     const savedData = localStorage.getItem('portfolioData');
-    if (!savedData) return;
+    if (!savedData) {
+      const initialData = parsePortfolioData(DemoPortfolioData, DemoPortfolioData.loan);
+      const initialJson = JSON.stringify(serializePortfolioData(initialData));
+      const lastExportedJson = localStorage.getItem(LAST_EXPORTED_PORTFOLIO_DATA_KEY);
+      if (lastExportedJson === null) {
+        localStorage.setItem(LAST_EXPORTED_PORTFOLIO_DATA_KEY, initialJson);
+      }
+      onJsonDirtyChange(initialJson !== (lastExportedJson ?? initialJson));
+      return;
+    }
 
     try {
       const loadedData = parsePortfolioData(JSON.parse(savedData), DemoPortfolioData.loan);
+      const serializedData = JSON.stringify(serializePortfolioData(loadedData));
       setPortfolioState(loadedData);
-      localStorage.setItem('portfolioData', JSON.stringify(serializePortfolioData(loadedData)));
+      localStorage.setItem('portfolioData', serializedData);
+      let lastExportedJson = localStorage.getItem(LAST_EXPORTED_PORTFOLIO_DATA_KEY);
+      if (lastExportedJson === null) {
+        lastExportedJson = serializedData;
+        localStorage.setItem(LAST_EXPORTED_PORTFOLIO_DATA_KEY, serializedData);
+      }
+      onJsonDirtyChange(serializedData !== lastExportedJson);
     } catch {
       localStorage.removeItem('portfolioData');
+      onJsonDirtyChange(false);
     }
-  }, []);
+  }, [onJsonDirtyChange]);
+
+  const persistPortfolioState = (data: LoadedPortfolioData, resetExportBaseline = false) => {
+    const serializedData = JSON.stringify(serializePortfolioData(data));
+    localStorage.setItem('portfolioData', serializedData);
+
+    let lastExportedJson = localStorage.getItem(LAST_EXPORTED_PORTFOLIO_DATA_KEY);
+    if (resetExportBaseline || lastExportedJson === null) {
+      lastExportedJson = serializedData;
+      localStorage.setItem(LAST_EXPORTED_PORTFOLIO_DATA_KEY, serializedData);
+    }
+
+    onJsonDirtyChange(serializedData !== lastExportedJson);
+  };
 
   const handleFundDataUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -58,7 +93,7 @@ const MainContent: React.FC<MainContentProps> = ({
           DemoPortfolioData.loan,
         );
         setPortfolioState(uploadedData);
-        localStorage.setItem('portfolioData', JSON.stringify(serializePortfolioData(uploadedData)));
+        persistPortfolioState(uploadedData, true);
         setUploadError('');
         onCloseFundDataPrompt();
       } catch (error) {
@@ -71,7 +106,7 @@ const MainContent: React.FC<MainContentProps> = ({
 
   const savePortfolioState = (nextState: LoadedPortfolioData) => {
     setPortfolioState(nextState);
-    localStorage.setItem('portfolioData', JSON.stringify(serializePortfolioData(nextState)));
+    persistPortfolioState(nextState);
   };
 
   const updatePortfolioSettings = (nextSettings: PortfolioSettings) => {
@@ -146,13 +181,15 @@ const MainContent: React.FC<MainContentProps> = ({
         style={{ paddingTop: '74px', paddingBottom: '30px', maxWidth: '1600px' }}
       >
         {activeComponent === 'LoanCalculation' && (
-          <LoanCalculation loanData={loanData} onExtraPaymentsChange={updateExtraPayments} />
+          <LoanCalculation
+            loanData={loanData}
+            onExtraPaymentsChange={updateExtraPayments}
+          />
         )}
 
         {activeComponent === 'PortfolioOverview' && (
           <PortfolioOverview
             fundData={sortedFundData}
-            loanData={loanData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
           />
@@ -163,7 +200,6 @@ const MainContent: React.FC<MainContentProps> = ({
         {activeComponent === 'CombinedFundDashboard' && (
           <CombinedFundDashboard
             fundData={sortedFundData}
-            loanData={loanData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
           />

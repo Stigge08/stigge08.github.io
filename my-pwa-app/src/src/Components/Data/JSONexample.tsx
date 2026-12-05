@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, Button } from 'react-bootstrap';
-import type { JsonExampleModalProps } from './Interfaces/interfaces';
+import type { JsonExampleModalProps } from '../Interfaces/interfaces';
 
 const JsonExampleModal: React.FC<JsonExampleModalProps> = ({ show, onClose }) => {
   return (

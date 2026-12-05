@@ -7,6 +7,8 @@ import type {
   PortfolioTransaction,
 } from '../Interfaces/interfaces';
 
+export const LAST_EXPORTED_PORTFOLIO_DATA_KEY = 'portfolioDataLastExported';
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
