@@ -9,8 +9,7 @@
     "devHost": "npm run dev -- --host",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "deploy": "npm run build && gh-pages -d dist -b main"
+    "preview": "vite preview"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
@@ -31,7 +30,6 @@
     "eslint": "^9.36.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.22",
-    "gh-pages": "^6.3.0",
     "globals": "^16.4.0",
     "prettier": "^3.6.2",
     "sass": "^1.93.3",
