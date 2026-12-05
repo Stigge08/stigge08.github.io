@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Modal } from 'react-bootstrap';
 import { Container } from 'react-bootstrap';
 import type {
+  interFaceFundData,
   LoanExtraPayment,
   LoadedPortfolioData,
   MainContentProps,
@@ -120,6 +121,13 @@ const MainContent: React.FC<MainContentProps> = ({
     });
   };
 
+  const addTransaction = (transaction: interFaceFundData) => {
+    savePortfolioState({
+      ...portfolioState,
+      transactions: [...portfolioState.transactions, transaction],
+    });
+  };
+
   const sortedFundData = [...fundData].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   );
@@ -192,6 +200,7 @@ const MainContent: React.FC<MainContentProps> = ({
             fundData={sortedFundData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
+            onTransactionAdd={addTransaction}
           />
         )}
         {activeComponent === 'PortfolioPerformance' && (
@@ -202,6 +211,7 @@ const MainContent: React.FC<MainContentProps> = ({
             fundData={sortedFundData}
             portfolioSettings={portfolioSettings}
             onSettingsChange={updatePortfolioSettings}
+            onTransactionAdd={addTransaction}
           />
         )}
       </Container>
