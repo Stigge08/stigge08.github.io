@@ -10,23 +10,31 @@ const JsonExampleModal: React.FC<JsonExampleModalProps> = ({ show, onClose }) =>
       </Modal.Header>
       <Modal.Body>
         <pre>{`{
-  "settings": {
-    "defaultTaxRate": 0.30,
-    "funds": {
-      "Nordea Optima": {
-        "annualFundCostPercent": 1.09,
-        "taxRate": 0.30
-      }
-    }
+  "loan": {
+    "name": "Muenchener Hypothekenbank",
+    "amount": 226000,
+    "interestRate": 3.73,
+    "termInYears": 10,
+    "monthlyPayment": 928.48,
+    "extraPayments": [
+      { "year": 2, "month": 3, "amount": 2000 },
+      { "year": 2, "month": 7, "amount": 3000 }
+    ]
   },
-  "transactions": [
+  "funds": [
     {
-      "date": "2024-06-01",
-      "type": "holding",
-      "quantity": 50,
-      "unitPrice": 20,
-      "note": "Initial investment",
-      "fundName": "Nordea Optima"
+      "name": "Nordea Optima",
+      "annualFundCostPercent": 1.09,
+      "taxRate": 0.3,
+      "transactions": [
+        {
+          "date": "2023-03-22",
+          "type": "buy",
+          "amount": 2800000,
+          "quantity": 2375.56,
+          "unitPrice": 1178.67
+        }
+      ]
     }
   ]
 }`}</pre>

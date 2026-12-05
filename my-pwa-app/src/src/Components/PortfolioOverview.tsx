@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { Table } from 'react-bootstrap';
 import type { PortfolioOverviewProps } from './Interfaces/interfaces';
 import { calculatePortfolioOverview } from '../Calculations/portfolioCalculations';
+import { serializePortfolioData } from './Data/portfolioData';
 
 export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   fundData,
+  loanData,
   portfolioSettings,
   onSettingsChange,
 }) => {
@@ -160,7 +162,11 @@ export const PortfolioOverview: React.FC<PortfolioOverviewProps> = ({
   const gainColor = (value: number) => (value >= 0 ? '#16794b' : '#b42318');
 
   const exportPortfolioData = () => {
-    const data = JSON.stringify({ settings: portfolioSettings, transactions: fundData }, null, 2);
+    const data = JSON.stringify(
+      serializePortfolioData({ loan: loanData, settings: portfolioSettings, transactions: fundData }),
+      null,
+      2,
+    );
     const blob = new Blob([data], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

@@ -1,4 +1,9 @@
-import type { interFaceFundData, PortfolioData } from '../Interfaces/interfaces';
+import type {
+  interFaceFundData,
+  PortfolioData,
+  PortfolioTransaction,
+} from '../Interfaces/interfaces';
+import { toPortfolioTransaction } from './portfolioData';
 
 export const FundData: interFaceFundData[] = [
   {
@@ -85,14 +90,39 @@ export const FundData: interFaceFundData[] = [
   },
 ];
 
+const transactionsForFund = (fundName: string): PortfolioTransaction[] =>
+  FundData.filter((transaction) => transaction.fundName === fundName).map(toPortfolioTransaction);
+
 export const DemoPortfolioData: PortfolioData = {
-  settings: {
-    defaultTaxRate: 0.3,
-    funds: {
-      'Example Growth Fund': { annualFundCostPercent: 0.85, taxRate: 0.3 },
-      'Example Balanced Fund': { annualFundCostPercent: 0.65, taxRate: 0.3 },
-      'Example Income Fund': { annualFundCostPercent: 0.45, taxRate: 0.25 },
-    },
+  loan: {
+    name: 'Muenchener Hypothekenbank',
+    amount: 426000,
+    interestRate: 3.73,
+    termInYears: 10,
+    monthlyPayment: 928.48,
+    extraPayments: [
+      { year: 2, month: 3, amount: 2000 },
+      { year: 2, month: 7, amount: 3000 },
+    ],
   },
-  transactions: FundData,
+  funds: [
+    {
+      name: 'Example Growth Fund',
+      annualFundCostPercent: 0.85,
+      taxRate: 0.3,
+      transactions: transactionsForFund('Example Growth Fund'),
+    },
+    {
+      name: 'Example Balanced Fund',
+      annualFundCostPercent: 0.65,
+      taxRate: 0.3,
+      transactions: transactionsForFund('Example Balanced Fund'),
+    },
+    {
+      name: 'Example Income Fund',
+      annualFundCostPercent: 0.45,
+      taxRate: 0.25,
+      transactions: transactionsForFund('Example Income Fund'),
+    },
+  ],
 };
