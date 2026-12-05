@@ -12,6 +12,7 @@ function App() {
   return (
     <>
       <TopNavigation
+        activeComponent={activeComponent}
         onSelectComponent={setActiveComponent}
         onUploadData={() => setShowFundDataPrompt(true)}
       />

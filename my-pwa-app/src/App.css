@@ -3,8 +3,144 @@
   padding-right: 0.75rem;
 }
 
-.app-navbar .navbar-collapse {
-  padding-top: 0.5rem;
+.app-navbar {
+  min-height: 72px;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.app-navbar-container {
+  max-width: 1600px;
+}
+
+.app-navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-right: 1.5rem;
+  color: #0f172a;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.app-navbar-brand:hover {
+  color: #0f172a;
+}
+
+.app-navbar-brand-mark {
+  display: grid;
+  width: 2.15rem;
+  height: 2.15rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: linear-gradient(145deg, #2563eb, #4f46e5);
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.24);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.app-navbar-collapse {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.app-nav-links {
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.app-navbar .app-nav-links .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.65rem;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.app-navbar .app-nav-links .nav-link:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.app-navbar .app-nav-links .nav-link.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.app-navbar .app-nav-links .nav-link:active {
+  transform: scale(0.98);
+}
+
+.app-nav-icon {
+  display: inline-flex;
+  font-size: 1.05rem;
+}
+
+.app-upload-button {
+  display: inline-flex;
+  min-height: 2.7rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid #1d4ed8;
+  border-radius: 0.8rem;
+  background: #2563eb;
+  box-shadow: 0 5px 12px rgba(37, 99, 235, 0.18);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.app-upload-button:hover {
+  transform: translateY(-1px);
+  background: #1d4ed8;
+  box-shadow: 0 7px 16px rgba(37, 99, 235, 0.24);
+}
+
+.app-upload-button:active {
+  transform: translateY(0);
+}
+
+.app-navbar .navbar-toggler {
+  width: 2.65rem;
+  height: 2.65rem;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.8rem;
+  color: #334155;
+  font-size: 1.25rem;
+}
+
+.app-navbar .navbar-toggler:focus-visible,
+.app-navbar .nav-link:focus-visible,
+.app-upload-button:focus-visible {
+  outline: 3px solid rgba(59, 130, 246, 0.45);
+  outline-offset: 3px;
 }
 
 .portfolio-summary-grid {
@@ -27,24 +163,48 @@
   display: none;
 }
 
-@media (max-width: 991.98px) {
-  .app-navbar {
-    max-height: 80vh;
+@media (max-width: 1199.98px) {
+  .app-navbar .navbar-toggler {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .app-navbar-collapse {
+    padding-top: 0.75rem;
+  }
+
+  .app-nav-links {
+    align-items: stretch;
+    gap: 0.2rem;
+  }
+
+  .app-navbar .app-nav-links .nav-link {
+    justify-content: flex-start;
+    min-height: 2.9rem;
+    padding: 0.7rem 0.8rem;
+  }
+
+  .app-upload-button {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+
+  .app-navbar .navbar-collapse {
+    max-height: calc(100vh - 5.5rem);
     overflow-y: auto;
   }
+}
 
-  .app-navbar .navbar-nav {
-    align-items: stretch;
-  }
-
-  .app-navbar .nav-link {
-    border-radius: 6px;
+@media (prefers-reduced-motion: reduce) {
+  .app-navbar .app-nav-links .nav-link,
+  .app-upload-button {
+    transition: none;
   }
 }
 
 @media (max-width: 767.98px) {
   .app-main-content {
-    padding-top: 68px !important;
+    padding-top: 82px !important;
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
@@ -115,5 +275,18 @@
 
   .fund-setting-row {
     grid-template-columns: 1fr !important;
+  }
+
+  .app-navbar {
+    min-height: 64px;
+    padding: 0.55rem 0;
+  }
+
+  .app-navbar-brand {
+    margin-right: 0.5rem;
+  }
+
+  .app-navbar-collapse {
+    padding-top: 0.6rem;
   }
 }
